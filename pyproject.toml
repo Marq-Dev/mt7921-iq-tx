@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: CC0-1.0
+# SPDX-FileCopyrightText: NONE
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mt7921-iq-tx"
+version = "0.1.0"
+description = "Arbitrary I/Q transmit on the MediaTek MT7921AU, a USB Wi-Fi chip"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT AND BSD-3-Clause-Clear"
+license-files = ["LICENSE", "LICENSES/*", "NOTICE"]
+dependencies = ["numpy>=1.24"]
+keywords = ["sdr", "mt7921", "mt7921au", "wifi", "iq", "transmit", "flipper-one"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Topic :: Communications :: Ham Radio",
+]
+
+[project.urls]
+Repository = "https://github.com/Marq-Dev/mt7921-iq-tx"
+Issues = "https://github.com/Marq-Dev/mt7921-iq-tx/issues"
+
+[project.scripts]
+mt7921tx = "mt7921tx.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"*" = ["*.c", "data/*.txt"]
+
+[tool.ruff]
+line-length = 160
+src = ["src", "firmware", "tests", "examples", "data"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "C4", "RUF", "PL"]
+ignore = [
+    "E731",                                          # a lambda with a name
+    "PLR",                                           # numbers of arguments, branches and so on
+    "RUF001", "RUF002", "RUF003",                    # × and − are what they look like
+    "RUF005", "RUF007", "RUF046",
+    "B905",                                          # zip() without strict
+    "C408",
+    "PLW2901",                                       # a loop variable that gets a new value
+]
+
+[tool.ruff.lint.isort]
+force-sort-within-sections = true
