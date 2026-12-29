@@ -118,7 +118,7 @@ some_program | mt7921tx play - --kind cf32 --rate 2e6 --transmit   # a live stre
 mt7921tx compare signal.cf32 recording.cs8 --rate 2e6 --recorded-rate 10e6 --recorded-mhz 2434
 ```
 
-The command `compare` says how closely a recording follows the file. A clean start gives an error of −26 dB or better for a signal 5 MHz wide at 5.33 million values per second, and less for narrower ones.
+With a HackRF, [`examples/loopback.py`](../examples/README.md#play-record-and-compare) plays a test signal, records it and compares, all in one command. For your own recordings there is `compare`. It says how closely a recording follows the file. A clean start gives an error of −26 dB or better for a signal 5 MHz wide at 5.33 million values per second, and less for narrower ones.
 
 GNU Radio and everything else that speaks SoapySDR can use the adapter through [`soapy/`](../soapy).
 

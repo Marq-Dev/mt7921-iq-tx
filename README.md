@@ -75,7 +75,7 @@ The option `--cold` is for an adapter that was just plugged in. Leave it out if 
 | [`src/mt7921tx/`](src/mt7921tx) | The host side in Python with a little C: USB, start, player, streams, tones, Wi-Fi frames |
 | [`soapy/`](soapy) | SoapySDR module and a GNU Radio example |
 | [`integrations/birriasdr/`](integrations/birriasdr) | A receiver built from BirriaSDR-research that shares the chip with the player |
-| [`examples/`](examples) | Bluetooth LE advertising packets, as samples and as tones |
+| [`examples/`](examples) | A test that plays, records with a HackRF and compares. Bluetooth LE packets, as samples and as tones |
 | [`data/`](data) | The numbers behind the figures |
 | [`tests/`](tests) | Offline tests against a pretended adapter |
 | [`site/`](site) | One page for the web, with the figure above to explore |

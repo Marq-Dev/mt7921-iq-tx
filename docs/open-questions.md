@@ -33,7 +33,13 @@ The second question is which of the values matter. The list has 774 of them for 
 
 ### Clean starts on other boards
 
-At 5.33 million values per second the CPU cycle at which the transmit path is armed makes a start [clean or noisy](noisy-starts.md). On our adapter moments 1, 4, 6 and 7 were clean, and 4 is the default. Play the same signal 5 MHz wide with `--moment 0` to `--moment 7` and compare the recordings with `mt7921tx compare`. Every play loads the program again, and after about a third of the loads all moments are clean. So each moment needs several plays.
+At 5.33 million values per second the CPU cycle at which the transmit path is armed makes a start [clean or noisy](noisy-starts.md). On our adapter moments 1, 4, 6 and 7 were clean, and 4 is the default. Every play loads the program again, and after about a third of the loads all moments are clean. So each moment needs several plays. With a HackRF [one command](../examples/README.md#play-record-and-compare) does it all:
+
+```sh
+python3 examples/loopback.py --gain 16 24 --moment 0 1 2 3 4 5 6 7 --times 3 --transmit
+```
+
+With another receiver, play the same signal 5 MHz wide with `--moment 0` to `--moment 7` and compare the recordings with `mt7921tx compare`.
 
 ### Warm start on plain Linux
 
