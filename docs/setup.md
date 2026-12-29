@@ -77,7 +77,7 @@ Without the vendor firmware, for example on a Mac, the settings have to come fro
 
 So the shortest way from a new adapter to a running program is `mt7921tx check --cold`.
 
-**The list** has 774 values for 2.4 GHz and 779 for 5 GHz, each with its source. Other projects have published 728 and 732 of them. More than half are from waybeam-sdr, which starts a freshly plugged-in MT7921AU with them for receiving. We read the other 46 and 47 from our own adapter while the vendor firmware ran on it, and they were the same after each of nine ordinary starts. Values that differed between starts are left out. Nobody has tried the list on a second adapter yet, and which of its values are needed is an [open question](open-questions.md#cold-start).
+**The list** has 774 values for 2.4 GHz and 779 for 5 GHz, each with its source. Other projects have published 728 and 732 of them. More than half are from waybeam-sdr, which starts a freshly plugged-in MT7921AU with them for receiving. We read the other 46 and 47 from our own adapter while the vendor firmware ran on it, and they were the same after every ordinary start that we copied, two for 2.4 GHz and seven for 5 GHz. Values that differed between starts are left out. Nobody has tried the list on a second adapter yet, and which of its values are needed is an [open question](open-questions.md#cold-start).
 
 **Copies** are the way if the list does not work on your adapter. There have to be at least two, each after another start of the vendor firmware, because the difference between them tells settings from status values:
 

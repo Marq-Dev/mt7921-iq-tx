@@ -12,7 +12,7 @@ ctest --test-dir integrations/birriasdr/build
 
 CMake fetches BirriaSDR-research at commit 207af09. Its files are not part of this repository. `-DBIRRIASDR_DIR=/path/to/it` uses a copy that you have.
 
-It needs libusb and a C compiler. The tests need no adapter.
+It needs libusb and a C compiler. The tests also need NumPy, but no adapter.
 
 ## Use
 

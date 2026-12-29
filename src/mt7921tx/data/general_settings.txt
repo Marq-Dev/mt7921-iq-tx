@@ -18,7 +18,7 @@
 # C  the clocks: registers from the same file, values as its start-up sequence leaves them
 #
 # Read from our own adapter:
-# A  while the vendor firmware ran on it, the same after nine ordinary starts: 46 values at 2.4 GHz, 47 at 5 GHz
+# A  while the vendor firmware ran on it: 46 values at 2.4 GHz, the same after two starts, and 47 at 5 GHz, the same after seven
 # -  after plugging in. Only needed if the other band was used since then: 35 values at 2.4 GHz, 30 at 5 GHz
 clocks 0x70000100 0x30000 0x30000 CC
 clocks 0x70000108 0x1808130 0x1808130 CC
