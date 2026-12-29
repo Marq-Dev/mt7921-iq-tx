@@ -7,6 +7,7 @@ too: every request takes 100 us. So the tests are quick, and a busy computer cha
 from contextlib import ExitStack
 import errno
 import struct
+import time
 import unittest
 from unittest import mock
 
@@ -47,10 +48,10 @@ class Clock:
 
 
 class Real:
-    """In place of realtime.scheduler()."""
-    def __init__(self, clock):
+    """In place of realtime.scheduler(). With `slow` the made-up time really passes, for tests in which another process has to keep up."""
+    def __init__(self, clock, slow=False):
         self.clock = clock.monotonic
-        self._clock = clock
+        self._clock, self.slow = clock, slow
 
     def start(self):
         return True
@@ -59,6 +60,8 @@ class Real:
         """Nothing to give back."""
 
     def wait(self, clock, at):
+        if self.slow:
+            time.sleep(max(0., at - self._clock.now))
         self._clock.now = max(self._clock.now, at)
 
 

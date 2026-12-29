@@ -32,9 +32,16 @@ fi
 tar xf binutils.tar.xz
 mkdir build
 cd build
+case $(uname) in
+    Darwin) zlib=--with-system-zlib ;;               # the old zlib inside binutils doesn't compile with Apple's headers, and macOS has its own
+    *) zlib= ;;
+esac
 "../binutils-$version/configure" --target=nds32le-elf --prefix="$prefix" --disable-nls --disable-werror --disable-gdb \
-    --disable-gprofng --disable-sim --without-zstd MAKEINFO=true >configure.log
+    --disable-gprofng --disable-sim --without-zstd $zlib MAKEINFO=true >configure.log
 jobs=$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)
-make -j"$jobs" MAKEINFO=true >make.log 2>&1 || { tail -40 make.log >&2; exit 1; }
+make -j"$jobs" MAKEINFO=true >make.log 2>&1 || {
+    grep -E -m 3 -B 3 -A 3 'error:|Error [0-9]' make.log >&2 || tail -40 make.log >&2
+    exit 1
+}
 make install MAKEINFO=true >install.log 2>&1
 "$prefix/bin/nds32le-elf-as" --version | head -n 1

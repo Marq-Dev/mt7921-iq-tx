@@ -2,7 +2,9 @@
 # Copyright (c) 2026 the mt7921-iq-tx contributors
 """Samples on their way to the adapter: files, the change of rate, the store between two processes, and what ordinary radio programs ask for."""
 import json
+from multiprocessing import shared_memory
 from pathlib import Path
+import shutil
 import socket
 import subprocess
 import sys
@@ -205,9 +207,17 @@ class Process(unittest.TestCase):
             live.wait()
 
     def test_a_converter_that_ends_at_once(self):
-        with mock.patch.object(stream.sys, 'executable', '/bin/false'), stream.Live('tone:1e5', 'cf32', 1e6, b'', 1.) as live, \
+        with mock.patch.object(stream.sys, 'executable', shutil.which('false')), stream.Live('tone:1e5', 'cf32', 1e6, b'', 1.) as live, \
                 self.assertRaisesRegex(RuntimeError, 'before it began'):
             live.wait()
+
+    def test_a_converter_that_cannot_start_leaves_no_memory_behind(self):
+        made, shared = [], stream._shared
+        with mock.patch.object(stream.sys, 'executable', '/no/such/python'), self.assertRaises(FileNotFoundError), \
+                mock.patch.object(stream, '_shared', lambda *a: made.append(shared(*a)) or made[-1]):
+            stream.Live('tone:1e5', 'cf32', 1e6, b'', 1.)
+        with self.assertRaises(FileNotFoundError):
+            shared_memory.SharedMemory(made[0].name)
 
 
 class Server(unittest.TestCase):

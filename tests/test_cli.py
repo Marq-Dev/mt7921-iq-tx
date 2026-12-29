@@ -128,6 +128,7 @@ class Radio(Commands):
         self.assertTrue(((self.ports[0].sent[-1][1] & ~np.uint32(regs.MARK_TONES))[:50_000] == words).all())
 
     def test_serve(self):
+        self.enterContext(mock.patch.object(session.realtime, 'scheduler', lambda: fake.Real(self.clock, slow=True)))
         with socket.socket() as s:
             s.bind(('127.0.0.1', 0))
             port = s.getsockname()[1]

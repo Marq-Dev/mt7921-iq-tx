@@ -413,9 +413,12 @@ class Live:
         self.source = Source(self.store, silent, seconds, new)
         self.lag = Behind(warm) if exact else None
         options = {'laps': self.store.laps, 'source': source, 'kind': kind, 'gain': gain, 'exact': exact, 'convert': convert}
-        # Of its own, so that neither Python's lock nor its memory holds up the one that feeds the adapter
-        self.child = subprocess.Popen([sys.executable, '-m', __spec__.name, self.store.memory.name, json.dumps(options)], start_new_session=True,
-                                      stdin=None if source == '-' else subprocess.DEVNULL, pass_fds=[int(source[3:])] if source.startswith('fd:') else ())
+        try:                                         # of its own, so that neither Python's lock nor its memory holds up the one that feeds the adapter
+            self.child = subprocess.Popen([sys.executable, '-m', __spec__.name, self.store.memory.name, json.dumps(options)], start_new_session=True,
+                                          stdin=None if source == '-' else subprocess.DEVNULL, pass_fds=[int(source[3:])] if source.startswith('fd:') else ())
+        except BaseException:
+            self.free()
+            raise
 
     def __enter__(self):
         return self
@@ -430,6 +433,9 @@ class Live:
         except subprocess.TimeoutExpired:            # it may still wait for the other program
             self.child.kill()
             self.child.wait()
+        self.free()
+
+    def free(self):
         self.source.store = self.source.now = self.source.bytes = None
         self.store.close()
 
