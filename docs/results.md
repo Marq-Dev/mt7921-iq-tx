@@ -16,19 +16,39 @@ What came out of the adapter, and how much of it a receiver got back. Every numb
 
 ## Quality of direct samples
 
-Test signal: noise, 5 MHz wide, compared value by value with what was sent.
+There are two ways to judge a signal, and their numbers do not compare. **Value by value** allows one gain, one delay and one frequency for the whole piece, and counts everything else as error. **A 5G receiver** first takes out what its reference signals show, the frequency response and the slow part of the phase, as every receiver of such a signal does. Its error is therefore smaller.
 
-| Values per second | Start | Error | Basis |
-|---|---|---|---|
-| 5.33 million | clean | −26 to −28 dB | 5G signal, 4.5 MHz wide |
-| 5.33 million | noisy | about −20 to −22 dB | the same |
-| 6.0 million | mixed | −18.6 to −21.2 dB at 2403 to 2481 MHz | one pass, seven frequencies |
-| 6.0 million | mixed | −26.0 to −26.4 dB at 5180 to 5825 MHz | 578 repetitions averaged. One pass: −13.3 to −14.9 dB |
+| Values per second | Start | Judged | Error | Basis |
+|---|---|---|---|---|
+| 5.33 million | clean | by a 5G receiver | −25 to −27 dB | 5G signal, 4.5 MHz wide |
+| 5.33 million | noisy | by a 5G receiver | −19 to −24 dB | the same |
+| 5.33 million | clean | value by value | −20.2 dB at 2437 MHz | noise, 4.5 MHz wide, [with the code in this repository](#with-the-code-in-this-repository) |
+| 6.0 million | mixed | value by value | −18.6 to −21.2 dB at 2403 to 2481 MHz | noise, 5 MHz wide, one pass, seven frequencies |
+| 6.0 million | mixed | value by value | −26.0 to −26.4 dB at 5180 to 5825 MHz | the same, 578 repetitions averaged. One pass: −13.3 to −14.9 dB |
 
 - One frequency, 2455 MHz, gave −10.1 dB because of other Wi-Fi in the recording.
 - Strength falls by 4 dB from the lower to the upper end of the 2.4 GHz band.
-- The leftover carrier is 28 to 42 dB below the signal with the [null value](direct-iq.md#the-null-value) of this adapter.
+- The leftover carrier is 28 to 42 dB below the signal when the [null value](direct-iq.md#the-null-value) fits, and 18 dB below when it does not.
 - The phase wobbles by 3 to 4 degrees rms, mostly at 30 to 90 kHz. How much of that is the receiver's is not known. It takes a better receiver to tell.
+
+### With the code in this repository
+
+Everything else on this page was sent by the lab's own host code. On December 29, 2026 the [host code here](../src/mt7921tx) drove the adapter for the first time, from a Mac at 2437 MHz and the lowest power. The adapter was warm and had received before. There were three plays: a second with the generator off, a second of a tone, and 5 s of noise 4.5 MHz wide with [`loopback.py`](../examples/README.md#play-record-and-compare). None had a fault or a gap, and every lap was there in time.
+
+What `loopback.py` says about the noise:
+
+| Compared with what was sent | Result |
+|---|---|
+| Value by value | −20.2 dB in each of the five seconds |
+| After the filter that suits best, as an equalizer does it | −22.7 dB |
+| Also without the slow part of the phase wobble | −23.4 dB |
+| Receiver's own noise in the same band | −27.6 dB |
+| Mirror image | −40.8 dB |
+| Carrier, with a null value that did not fit | −17.7 dB |
+| Best null value | −995.4 − 12.2j |
+| [Kind of start](noisy-starts.md#telling-them-apart) | clean, 0.2 steps |
+
+The phase wobbled by about 3.3 degrees rms, adapter and receiver together. That alone makes about −25 dB. With the receiver's own noise it adds up to −23 dB (calculated), nearly all that is left after the filter. How clean the adapter itself is, only a better receiver can show.
 
 ## Whole signals as direct samples
 

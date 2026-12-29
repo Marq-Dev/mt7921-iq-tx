@@ -67,9 +67,12 @@ A second, weaker part of the leak lies behind the digital power setting. It does
 | State of the adapter | 2403 to 2481 MHz | 5180 to 5825 MHz |
 |---|---|---|
 | Transmit gain index 96, as after plugging in | −985.6 − 15.9j | −1,032.2 + 9.3j |
-| Transmit gain index 79, as after receiving | −1,024 + 0j | not measured |
+| Transmit gain index 79, as after receiving, December 25 to 27 | −1,024 + 0j | not measured |
+| Transmit gain index 79, December 29, at 2437 MHz | −995.4 − 12.2j | not measured |
 
-They belong to this adapter. Another one probably needs its own.
+They belong to this adapter, and another one probably needs its own. The last two rows show that the value can also move from one session to another. We do not know what moves it.
+
+So it is worth measuring. [`loopback.py`](../examples/README.md#play-record-and-compare) and `mt7921tx compare --null` print the value that would have left no carrier in the play they look at (`best_null`), and `mt7921tx play --null I Q` uses it. Without that option the host takes the first row at gain 96 and −1,024 + 0j at gain 79.
 
 ## How fast
 
@@ -133,6 +136,6 @@ If data comes too late, the host sends silence for as many laps and counts them.
 
 - One signal, at most about 5.4 MHz wide, on port 0. Direct samples on port 1 are untested here.
 - The signal's copies at multiples of the value rate go out as well: −14 to −19 dB for the first one. Over a cable they do no harm. An antenna needs a filter.
-- A 5 MHz wide test signal has an error of about −19 dB at 6.0 million values per second and −26 to −28 dB at 5.33 million with a clean start. That is a lab transmitter, not a clean one.
+- Noise 4.5 to 5 MHz wide came back with an error of about −20 dB, compared value by value, at 5.33 and at 6.0 million values per second. A 5G receiver, which corrects the channel first, saw −25 to −27 dB after a clean start at 5.33 million. [Results](results.md#quality-of-direct-samples) has the details. That is a lab transmitter, not a clean one.
 - The settings of the analog chip come from the vendor firmware of an earlier start or, for a [cold start](setup.md#cold-start), from a list. Which of them are needed is not known.
 - A play is limited to 63.9 s. More was not tried.

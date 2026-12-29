@@ -11,7 +11,7 @@ python3 examples/loopback.py --tone --transmit          # does it arrive, and ho
 python3 examples/loopback.py --gain 16 24 --transmit    # then noise 4.5 MHz wide for 5 s
 ```
 
-The tone is weak on purpose. Its result says how many dB of gain the HackRF needs more or less for the noise (`more_gain_for_the_noise_db`), how strong the carrier and the mirror image are, and whether the adapter reported a fault. The noise then gives one error for each second. If the first one is near −18 instead of −26 dB, that was a [noisy start](../docs/noisy-starts.md).
+The tone is weak on purpose. Its result says how many dB of gain the HackRF needs more or less for the noise (`more_gain_for_the_noise_db`), how strong the carrier and the mirror image are, and whether the adapter reported a fault. The noise then gives one error for each second, once as it is and once after an equalizer. On our adapter they were −20 and −23 dB. The field `start` says whether it was a clean or a [noisy start](../docs/noisy-starts.md#telling-them-apart), and `best_null` is the [null value](../docs/direct-iq.md#the-null-value) that would have left no carrier. Give it to the next play with `--null I Q`.
 
 The next one is the test that tells which moment is clean on your board. It plays 24 times, 5 s each, and loads the program anew for every play:
 

@@ -46,6 +46,6 @@ Receiving, time stamps, bursts, and changes of rate, frequency or gain while it 
 
 ## Tested with
 
-GNU Radio 3.10.12 and SoapySDR 0.9.0 in the lab, with the lab's server: 30 s of QPSK without a wrong bit and 30 s of DVB-T, see [results](../docs/results.md). The module and the server in this repository talk to each other in the offline tests, and have not driven an adapter yet.
+GNU Radio 3.10.12 and SoapySDR 0.9.0 in the lab, with the lab's server: 30 s of QPSK without a wrong bit and 30 s of DVB-T, see [results](../docs/results.md). The module and the server in this repository talk to each other in the offline tests. They have not driven an adapter yet, only `mt7921tx play` has.
 
 [`mt7921au.cpp`](mt7921au.cpp) is under the MIT license, [`gnuradio_qpsk.py`](gnuradio_qpsk.py) under GPL-3.0-or-later, because it uses GNU Radio.

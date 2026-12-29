@@ -39,7 +39,7 @@ At 5.33 million values per second the CPU cycle at which the transmit path is ar
 python3 examples/loopback.py --gain 16 24 --moment 0 1 2 3 4 5 6 7 --times 3 --transmit
 ```
 
-With another receiver, play the same signal 5 MHz wide with `--moment 0` to `--moment 7` and compare the recordings with `mt7921tx compare`.
+The field `start` says which plays were clean. With another receiver, play the same signal 5 MHz wide with `--moment 0` to `--moment 7`, and give each recording to `mt7921tx compare --null` with the null value that `play` printed. Then `pulse_steps` [tells the two kinds apart](noisy-starts.md#telling-them-apart).
 
 ### Warm start on plain Linux
 
@@ -50,14 +50,14 @@ Our warm starts went through a virtual machine. On one Linux system the driver s
 - **Port 1.** All direct samples went out of port 0. Port 1 has registers of its own for the path from the generator (`0x8309fc20`), and hydraSDR reports that both ports work.
 - **Other frequencies.** We played whole MHz from 2403 to 2481 and five frequencies at 5 GHz. The synthesizer takes more, and waybeam-sdr reports any frequency of both bands on its MT7921.
 - **6 GHz.** Nobody has tried it as far as we know.
-- **The null value of your adapter.** Ours is −985.6 − 15.9j at 2.4 GHz ([the null value](direct-iq.md#the-null-value)). Two or three more adapters would show whether one value does for all.
+- **The null value of your adapter.** Ours was −985.6 − 15.9j at 2.4 GHz after plugging in, and two different ones after receiving ([the null value](direct-iq.md#the-null-value)). What moves it? And do other adapters have the same? `loopback.py` prints it as `best_null` for every play.
 - **Slower values.** At the bus clock that the chip starts with, waybeam-sdr saw loads that stay noisy at every moment. Is that so on the MT7921AU?
 
 ## Better signals
 
 ### Why the noise rises within a minute
 
-The error of a long play starts at −26 to −28 dB and gets worse slowly. We do not know why. Heat, the drift of the crystal and the copy engine's pace are candidates. A receiver with a better oscillator than ours would help to tell them apart: a phase wobble of 3 to 4 degrees between the two radios hides small effects.
+The error of a long play starts at −25 to −27 dB, as a 5G receiver sees it, and gets worse slowly. We do not know why. Heat, the drift of the crystal and the copy engine's pace are candidates. A receiver with a better oscillator than ours would help to tell them apart: a phase wobble of 3 to 4 degrees between the two radios hides small effects.
 
 ### Noisy loads of the tone generator
 

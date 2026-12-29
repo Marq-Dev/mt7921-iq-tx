@@ -65,9 +65,9 @@ body:
     id: moment
     attributes:
       label: 6. Clean moments
-      description: "With a HackRF `python3 examples/loopback.py --moment 0 1 2 3 4 5 6 7 --times 3 --transmit`, and `--gain` as the tone suggested. With another receiver a signal 5 MHz wide, several plays with each moment, and the error that `mt7921tx compare` gives."
+      description: "With a HackRF `python3 examples/loopback.py --moment 0 1 2 3 4 5 6 7 --times 3 --transmit`, and `--gain` as the tone suggested. Its lines have the fields `start`, `pulse_steps` and `best_null`. With another receiver a signal 5 MHz wide, several plays with each moment, and what `mt7921tx compare --null` says about them."
       placeholder: |
-        moment 0: -27.1, -26.8, -36.0 dB
+        moment 0: noisy 13.2, noisy 12.9, clean 0.2
         moment 1: ...
   - type: textarea
     id: minute

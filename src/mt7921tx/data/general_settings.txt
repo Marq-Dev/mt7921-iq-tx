@@ -5,8 +5,8 @@
 # SPDX-FileCopyrightText: 2026 the mt7921-iq-tx contributors (values marked A, and the choice)
 #
 # Settings that start the radio of an adapter that was just plugged in, without the vendor firmware: `mt7921tx play --cold`.
-# They were made for any adapter with this chip and have played on one: see docs/setup.md, cold start. Nothing here is a result of a calibration of our
-# adapter, a serial number or an address. Which of the settings are needed is not known.
+# They were made for any adapter with this chip and have played on one: see docs/setup.md, cold start. Values that differed from start to start, serial
+# numbers and addresses are left out. Which of the settings are needed is not known, nor whether the vendor firmware writes the same into every adapter.
 #
 # part  address  2.4 GHz  5 GHz  source of each value
 #
@@ -18,7 +18,7 @@
 # C  the clocks: registers from the same file, values as its start-up sequence leaves them
 #
 # Read from our own adapter:
-# A  while the vendor firmware ran on it, the same at every start: 46 values at 2.4 GHz, 47 at 5 GHz
+# A  while the vendor firmware ran on it, the same after nine ordinary starts: 46 values at 2.4 GHz, 47 at 5 GHz
 # -  after plugging in. Only needed if the other band was used since then: 35 values at 2.4 GHz, 30 at 5 GHz
 clocks 0x70000100 0x30000 0x30000 CC
 clocks 0x70000108 0x1808130 0x1808130 CC

@@ -16,7 +16,8 @@ SILENT = 0xc0730000                                  # TONE_CTL: a tone at level
 PULSE = (regs.RST_CTRL, 0x38048), (regs.RST_CTRL, 0)
 NULL = -1024 + 0j                                    # the generator adds 1024 to I, so this is what "nothing" looks like
 # A little of the leak sits behind the power setting. The best null value, measured at power 0 and transmit gain 96: at 2403 to 2481 MHz
-# (mean of 7 plays) and at 5180 to 5825 MHz (4 plays, all within 3). After receiving the gain is 79, and there NULL is right
+# (mean of 7 plays) and at 5180 to 5825 MHz (4 plays, all within 3). After receiving the gain is 79. There NULL was right on some days, and
+# -995.4 - 12.2j on another: compare.fit finds the best one for a recording (docs/direct-iq.md)
 NULL_2G, NULL_5G = complex(-985.6, -15.9), complex(-1032.2, 9.3)
 DB_PER_STEP = .13                                    # of `power`
 

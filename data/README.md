@@ -30,7 +30,7 @@ Figure: [clean and noisy starts](../docs/noisy-starts.md#our-confirmation).
 |---|---|
 | `load` | number of the program load, 1 to 6 |
 | `moment` | when the transmit path was armed, 0 to 7 CPU cycles |
-| `error_db` | error of that start at the receiver |
+| `noise_db` | noise just beside the signal at the receiver, 2.6 to 2.75 MHz from the middle. 0 dB is the power density of the signal at 0.3 to 2.1 MHz |
 | `noisy_by_second_port` | what the adapter's second port heard: `yes`, `no`, or empty if it was not asked |
 
 ## ports.csv

@@ -96,21 +96,21 @@ def band(t):
 
 
 def starts(t):
-    """The error of 72 short starts against the moment of the arm write."""
+    """The noise beside the signal in 72 short starts against the moment of the arm write."""
     got = table('starts.csv')
     fig, (axes,) = page(t, 3.7, 2, sharey=True)
     for ax, loads, words in zip(axes, ((1, 3, 4), (2, 5, 6)), ('Three loads: four of the moments are noisy', 'Three other loads: all moments are clean')):
         for moment in range(8):
             here = np.isin(got['load'], loads) & (got['moment'] == moment)
-            error = got['error_db'][here]
-            at = moment + (np.arange(len(error)) - (len(error) - 1) / 2) * .11
+            noise = got['noise_db'][here]
+            at = moment + (np.arange(len(noise)) - (len(noise) - 1) / 2) * .11
             for noisy, mark, colour in ((True, '^', t['second']), (False, 'o', t['first'])):
-                these = (error > -31) == noisy
-                ax.plot(at[these], error[these], mark, color=colour, ms=5.5, mew=.6, mec=t['surface'])
+                these = (noise > -31) == noisy
+                ax.plot(at[these], noise[these], mark, color=colour, ms=5.5, mew=.6, mec=t['surface'])
         ax.axvspan(3.5, 4.5, color=t['line'], alpha=.45, lw=0, zorder=0)
         ax.set(xlim=(-.6, 7.6), ylim=(-39, -23), xticks=range(8), yticks=range(-38, -23, 4), title=words, xlabel='Moment of the write (CPU cycles, modulo 8)')
         ax.grid(axis='y')
-    axes[0].set_ylabel('Error against the signal (dB)')
+    axes[0].set_ylabel('Noise beside the signal (dB)')
     axes[0].text(6.5, -26.5, 'noisy', ha='center', va='center', color=t['text'])
     axes[0].text(2.5, -35.6, 'clean', ha='center', va='center', color=t['text'])
     axes[1].text(4, -28, 'moment 4\nis the\ndefault', ha='center', va='center', color=t['text'])

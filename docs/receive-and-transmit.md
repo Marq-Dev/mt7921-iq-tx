@@ -47,7 +47,7 @@ Clearing the hold alone is not enough for direct samples: both paths then report
 
 ## The gain after receiving
 
-After receiving, the transmit gain index of port 0 (bank 0, `0x60c` `[23:16]`) reads 79 instead of 96. The signal is about 8 dB weaker, and the best null value for the carrier is another one: −1,024 + 0j instead of −985.6 − 15.9j. With the wrong null value the carrier stood 7.7 dB above the signal and a 5G receiver read 338 of 5,344 blocks. With the right one it read 5,327 of 5,334.
+After receiving, the transmit gain index of port 0 (bank 0, `0x60c` `[23:16]`) reads 79 instead of 96. The signal is about 8 dB weaker, and the best null value for the carrier is another one: −1,024 + 0j on December 27 instead of −985.6 − 15.9j. With the wrong null value the carrier stood 7.7 dB above the signal and a 5G receiver read 338 of 5,344 blocks. With the right one it read 5,327 of 5,334. On December 29 the best value at the same gain was −995.4 − 12.2j, so it is worth [measuring](direct-iq.md#the-null-value).
 
 The field only shows the gain. A value written there is replaced at once. What sets it is not known, and a way to choose it would be useful, because no other analog gain control for transmitting is known.
 

@@ -115,7 +115,7 @@ def run(session, data, kind, rate, program, folder, rounds=3, send=1., listen=1.
         folder.mkdir(parents=True, exist_ok=True)
         session.practise()
         session.remember()
-        # After receiving the transmit gain is 79, and there the generator's own null is right
+        # After receiving the transmit gain is 79, and there the generator's own null was right with the lab's version of this
         nulls = [session.null(power or 0)] + [generator.NULL] * (rounds - 1)
         plays = [ready(data, kind, rate, send, session.mhz, session.image, shift, null, level) for null in nulls]
         keep = without_values(folder / 'receive_again.txt') if short else None

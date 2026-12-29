@@ -12,7 +12,7 @@
 One adapter, one Wi-Fi channel, 21 signals at once, recorded over a cable. Other people's receivers, such as welle.io, gr-dvbs2rx, redsea and gr-lora_sdr, read [most of them](docs/results.md#many-protocols-at-once).
 
 > [!IMPORTANT]
-> This is research code for use over a cable. All measurements are from one adapter and were made with our lab tools. The host code here is a cleaned-up version of them. It passes its offline tests, sends the same USB writes as the lab tools to a pretended adapter, and has not driven a real one yet. Read [safety](docs/safety.md) before you transmit.
+> This is research code for use over a cable. All measurements are from one adapter, and most were made with our lab tools. The host code here is a cleaned-up version of them. It has [played a tone and noise](docs/results.md#with-the-code-in-this-repository) on the real adapter. Cold starts, SoapySDR, receiving, tone lists and Wi-Fi frames have so far only run against a pretended one. Read [safety](docs/safety.md) before you transmit.
 
 ## Three ways to transmit
 
@@ -22,7 +22,7 @@ One adapter, one Wi-Fi channel, 21 signals at once, recorded over a cable. Other
 | Best for | anything up to 5 MHz wide | narrow signals that jump across the band | wide signals, or many at once |
 | Width | 4.8 MHz at 5.33 million values per second, 5.4 MHz at 6.0 million | 1 MHz, anywhere in 78 MHz without retuning | up to 18.8 MHz in a 20 MHz channel |
 | In time | no gaps, tested for a minute | no gaps, tested for ten seconds | pauses of about 0.1 ms after every 0.4 to 3.3 ms |
-| Error | −26 to −28 dB | −16 to −19 dB | −14 to −21 dB, −8 dB when one signal fills the channel |
+| Error | [−20 dB](docs/results.md#quality-of-direct-samples), or −25 to −27 dB as a 5G receiver sees it | −16 to −19 dB | −14 to −21 dB, −8 dB when one signal fills the channel |
 | On the chip | open program in [`firmware/`](firmware) | open program in [`firmware/`](firmware) | vendor firmware |
 
 The open program also contains BirriaSDR-research's receiver. One adapter can [change between sending and receiving](docs/receive-and-transmit.md) in 0.09 to 0.23 s, without a reset and without being unplugged.
@@ -62,9 +62,9 @@ mt7921tx check --cold                                      # starts it, generato
 mt7921tx play tone:250000 --level -20 --cold --transmit    # sends, over a cable
 ```
 
-GNU Radio and other programs that speak SoapySDR can send through [`soapy/`](soapy).
-
 The option `--cold` is for an adapter that was just plugged in. Leave it out if the ordinary Wi-Fi driver has run since then.
+
+GNU Radio and other programs that speak SoapySDR can send through [`soapy/`](soapy).
 
 ## What is where
 

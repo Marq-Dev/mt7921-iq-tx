@@ -3,7 +3,7 @@
 From an adapter in a drawer to a test tone on a receiver. Read [safety](safety.md) before the first transmission. Nothing here writes to permanent memory: after unplugging, the adapter is an ordinary Wi-Fi adapter again.
 
 > [!IMPORTANT]
-> The measurements in this repository were made with the lab's own host code. The host code here is a cleaned-up version of it, and it has not run on an adapter yet. Side by side on a [pretended adapter](../tests/fake.py), both start the chip, tune, play and receive with the same USB writes. Only one write at the start comes earlier, and one check at the end is gone. If you are among the first to try it, a [board report](https://github.com/Marq-Dev/mt7921-iq-tx/issues/new/choose) helps, also when everything works.
+> Most measurements in this repository were made with the lab's own host code. The host code here is a cleaned-up version of it. On the real adapter it has so far done a silent check, a tone and 5 s of noise after a warm start, [without a fault](results.md#with-the-code-in-this-repository). Everything else has only run on a [pretended adapter](../tests/fake.py). There both versions start the chip, tune, play and receive with the same USB writes. Only one write at the start comes earlier, and one check at the end is gone. If you are among the first to try it, a [board report](https://github.com/Marq-Dev/mt7921-iq-tx/issues/new/choose) helps, also when everything works.
 
 ## What you need
 
@@ -77,7 +77,7 @@ Without the vendor firmware, for example on a Mac, the settings have to come fro
 
 So the shortest way from a new adapter to a running program is `mt7921tx check --cold`.
 
-**The list** has 774 values for 2.4 GHz and 779 for 5 GHz, each with its source. Other projects have published 728 and 732 of them. More than half are from waybeam-sdr, which starts a freshly plugged-in MT7921AU with them for receiving. We read the other 46 and 47 from our own adapter while the vendor firmware ran on it, and they were the same at every start. Everything that could be the calibration of one adapter is left out. Nobody has tried the list on a second adapter yet, and which of its values are needed is an [open question](open-questions.md#cold-start).
+**The list** has 774 values for 2.4 GHz and 779 for 5 GHz, each with its source. Other projects have published 728 and 732 of them. More than half are from waybeam-sdr, which starts a freshly plugged-in MT7921AU with them for receiving. We read the other 46 and 47 from our own adapter while the vendor firmware ran on it, and they were the same after each of nine ordinary starts. Values that differed between starts are left out. Nobody has tried the list on a second adapter yet, and which of its values are needed is an [open question](open-questions.md#cold-start).
 
 **Copies** are the way if the list does not work on your adapter. There have to be at least two, each after another start of the vendor firmware, because the difference between them tells settings from status values:
 
@@ -113,12 +113,12 @@ mt7921tx play tone:250000 --mhz 2437 --level -20 --transmit
 That is a tone at 2437.25 MHz for 5 s, 20 dB below full strength. Without `--transmit` everything happens except that the generator stays off. When the tone is where you expect it, go to `--level 0` and to your own signal:
 
 ```sh
-mt7921tx play signal.cf32 --rate 2e6 --transmit                    # a file: cf32, cs16, cs8 or wav
+mt7921tx play signal.cf32 --rate 2e6 --transmit                    # a file: cf32, cs16, cs8 or cu8
 some_program | mt7921tx play - --kind cf32 --rate 2e6 --transmit   # a live stream
 mt7921tx compare signal.cf32 recording.cs8 --rate 2e6 --recorded-rate 10e6 --recorded-mhz 2434
 ```
 
-With a HackRF, [`examples/loopback.py`](../examples/README.md#play-record-and-compare) plays a test signal, records it and compares, all in one command. For your own recordings there is `compare`. It says how closely a recording follows the file. A clean start gives an error of −26 dB or better for a signal 5 MHz wide at 5.33 million values per second, and less for narrower ones.
+With a HackRF, [`examples/loopback.py`](../examples/README.md#play-record-and-compare) plays a test signal, records it and compares, all in one command. For your own recordings there is `compare`. It says how closely a recording follows the file. For noise 4.5 MHz wide and a clean start we got an `error_db` of −20 and an `equalized_error_db` of −23, with a HackRF. Give `compare` the same options as `play`. With `--null` and the null value that `play` printed, it also tells a [noisy start](noisy-starts.md#telling-them-apart) from a clean one and names the null value that would have left no carrier.
 
 GNU Radio and everything else that speaks SoapySDR can use the adapter through [`soapy/`](../soapy).
 
@@ -141,7 +141,7 @@ The host code finds the Wi-Fi interface by its endpoints and says so if the USB 
 | `the vendor patch survived the reset` | The ROM patch is still active | Unplug the adapter and plug it in again |
 | `The clocks are not as the vendor firmware leaves them` | No warm start since the adapter was plugged in | Start the driver once, or use `--cold` |
 | Everything runs, no error, nothing on the receiver | A receive program ran before and left the [paths held](receive-and-transmit.md#held-paths). Or it is the other port | Unplug the adapter and plug it in again. Swap the ports |
-| A strong carrier in the middle | The null value belongs to our adapter | See [the null value](direct-iq.md#the-null-value) |
+| A strong carrier in the middle | The null value belongs to our adapter, and it moves | `loopback.py` or `compare` finds the best one, `--null I Q` uses it. See [the null value](direct-iq.md#the-null-value) |
 | 9 dB more noise in some plays | [Noisy start](noisy-starts.md) | Try `--moment 0` to `--moment 7`, and tell us which one is clean |
 | The play ends early with a fault | The host was late | A larger `--store`, the limits file above, fewer programs |
 | Frequency is off by some 10 kHz and creeps | The crystal, and warming up | `--ppm`, `--warm 0`, or let it play for a minute |

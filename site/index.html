@@ -124,7 +124,7 @@ svg text { font: 14px "Red Hat Text", system-ui, sans-serif; fill: var(--quiet) 
       <svg role="img" aria-label="A column 5.4 MHz wide without gaps"></svg>
       <h3>Direct samples</h3>
       <p>The chip's CPU writes the constant of the PHY's test generator, up to 6 million times per second. Best for anything up to 5 MHz wide, live from GNU Radio.</p>
-      <dl><dt>Width</dt><dd>up to 5.4 MHz</dd><dt>In time</dt><dd>no gaps</dd><dt>Error</dt><dd>−26 to −28 dB</dd></dl>
+      <dl><dt>Width</dt><dd>up to 5.4 MHz</dd><dt>In time</dt><dd>no gaps</dd><dt>Error</dt><dd>−20 dB, in a 5G receiver −25 to −27 dB</dd></dl>
       <a href="https://github.com/Marq-Dev/mt7921-iq-tx/blob/main/docs/direct-iq.md">How direct samples work</a>
     </div>
     <div>
@@ -163,10 +163,10 @@ svg text { font: 14px "Red Hat Text", system-ui, sans-serif; fill: var(--quiet) 
 
 <section>
   <h2>A few CPU cycles decide whether a start is clean</h2>
-  <p><span>The same signal, played twice, can come out 9 dB noisier the second time. One register write makes the difference: its CPU cycle, modulo 8, holds for the whole play. Waybeam-sdr found the cause. These are 72 starts of our program on another adapter, and they agree.</span></p>
+  <p><span>The same signal, played twice, can come out 9 dB noisier the second time. One register write makes the difference: its CPU cycle, modulo 8, holds for the whole play. Waybeam-sdr found the cause. Below is the noise beside the signal in 72 starts of our program on another adapter. They agree.</span></p>
   <div class="two" id="starts">
-    <div><h3>Three loads of the program</h3><svg role="img" aria-label="Moments 0, 2, 3 and 5 give an error of about minus 27 dB, moments 1, 4, 6 and 7 one of about minus 36 dB"></svg></div>
-    <div><h3>Three other loads</h3><svg role="img" aria-label="All eight moments give an error of about minus 36 dB"></svg></div>
+    <div><h3>Three loads of the program</h3><svg role="img" aria-label="Noise beside the signal: moments 0, 2, 3 and 5 give about minus 27 dB, moments 1, 4, 6 and 7 about minus 36 dB"></svg></div>
+    <div><h3>Three other loads</h3><svg role="img" aria-label="Noise beside the signal: all eight moments give about minus 36 dB"></svg></div>
   </div>
   <p><a href="https://github.com/Marq-Dev/mt7921-iq-tx/blob/main/docs/noisy-starts.md">Symptom, cause and limits</a></p>
 </section>
@@ -201,11 +201,12 @@ svg text { font: 14px "Red Hat Text", system-ui, sans-serif; fill: var(--quiet) 
 python3 -m venv .venv && . .venv/bin/activate && pip install -e .
 python -m unittest discover -s tests
 firmware/toolchain.sh && firmware/build.py --check
-mt7921tx check
-mt7921tx play tone:250000 --mhz 2437 --level -20 --transmit</pre>
+mt7921tx check --cold
+mt7921tx play tone:250000 --level -20 --cold --transmit</pre>
     <button id="copy" type="button">Copy</button>
   </div>
-  <p>This is research code. The host tools are a cleaned-up version of what we measured with. They pass their offline tests, send the same USB writes to a pretended adapter, and have not driven a real one yet. <a href="https://github.com/Marq-Dev/mt7921-iq-tx/blob/main/docs/setup.md">Setup</a> explains each step, and <a href="https://github.com/Marq-Dev/mt7921-iq-tx/blob/main/docs/safety.md">safety</a> comes before the last one.</p>
+  <p>The option <code>--cold</code> is for an adapter that was just plugged in. Leave it out if the ordinary Wi-Fi driver has run since then.</p>
+  <p>This is research code. The host tools are a cleaned-up version of what we measured with. They have played a tone and noise on the real adapter. Cold starts, SoapySDR, receiving, tone lists and Wi-Fi frames have so far only run against a pretended one. <a href="https://github.com/Marq-Dev/mt7921-iq-tx/blob/main/docs/setup.md">Setup</a> explains each step, and <a href="https://github.com/Marq-Dev/mt7921-iq-tx/blob/main/docs/safety.md">safety</a> comes before the last one.</p>
 </section>
 
 <footer>
@@ -343,9 +344,9 @@ mt7921tx play tone:250000 --mhz 2437 --level -20 --transmit</pre>
         add(svg, 'text', {x: x(moment), y: height - bottom + 18, 'text-anchor': 'middle', style: moment === 4 ? 'fill: var(--ink); font-weight: 700' : ''}, moment)
         const here = started.filter(s => loads.includes(s.load) && s.moment === moment)
         here.forEach((s, n) => {
-          const px = x(moment) + (n - (here.length - 1) / 2) * Math.min(7, width / 90), py = y(s.error_db), noisy = s.error_db > -31
+          const px = x(moment) + (n - (here.length - 1) / 2) * Math.min(7, width / 90), py = y(s.noise_db), noisy = s.noise_db > -31
           const mark = noisy ? add(svg, 'path', {d: `M${px} ${py - 6}l5.5 9.5h-11Z`, fill: 'var(--mark)'}) : add(svg, 'circle', {cx: px, cy: py, r: 4.5, fill: 'var(--first)'})
-          add(mark, 'title', {}, `load ${s.load}, moment ${s.moment}: −${-s.error_db} dB`)
+          add(mark, 'title', {}, `load ${s.load}, moment ${s.moment}: −${-s.noise_db} dB`)
         })
       }
       add(svg, 'text', {x: left + (width - left) / 2, y: height - 6, 'text-anchor': 'middle'}, width < 420 ? 'CPU cycle of the write, modulo 8' : 'CPU cycle of the write, modulo 8. The program uses 4')

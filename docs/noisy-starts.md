@@ -7,7 +7,7 @@ The same signal, played twice, can come out with 9 dB more noise the second time
 
 ## The symptom
 
-- Starts at 24 CPU cycles per value fall into two groups with nothing between them. Beside a test signal the noise was 23.6 to 24.3 dB below it in one group and 21.3 to 21.5 dB in the other. In short test starts the error is 35 to 37 dB below the signal, or 26 to 27 dB.
+- Starts at 24 CPU cycles per value fall into two groups with nothing between them. Beside a test signal the noise was 23.6 to 24.3 dB below it in one group and 21.3 to 21.5 dB in the other. In short test starts it was 35 to 37 dB below the signal, or 26 to 27 dB.
 - A start keeps its kind until it ends, for a minute if need be.
 - After some loads of the program every start is clean. We saw that in 11 of 38 loads. After the others about half of the starts are noisy, in no order.
 - No status register, bus timing or time stamp that we recorded tells the two kinds apart.
@@ -17,6 +17,12 @@ The same signal, played twice, can come out with 9 dB more noise the second time
 The noise is not random in amplitude. In a noisy start a short pulse of about 45 steps appears at some of the values where the I word crosses the generator's zero from below. This zero is the word −1,024, because the hardware adds 1,024. All bits of the sum change there at once. The pulse came at 19 % of these crossings in one start, at 24 % and 76 % in others. A constant value, silence, and signals in Q alone stay clean.
 
 That is what a register looks like whose bits are taken over at slightly different moments (inferred).
+
+## Telling them apart
+
+[`examples/loopback.py`](../examples/README.md#play-record-and-compare) and `mt7921tx compare --null` look for this pulse in a recording. They print its average over all upward crossings as `pulse_steps`. A noisy start should give 8 to 34 steps (45 steps at 19 to 76 % of the crossings, calculated). Everything above 4 counts as noisy, and `loopback.py` then says so in the field `start`.
+
+A clean start of 5 s on our adapter gave 0.2 steps. In calculated recordings of both kinds the tool found the right one each time. It has not met a real noisy start yet.
 
 ## The cause
 
@@ -37,10 +43,10 @@ Six loads of the program, 72 starts of 3.8 ms, moments in random order. `X` is n
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="images/starts-dark.png">
-  <img alt="Error of 72 starts against the moment of the write. In three loads the moments 0, 2, 3 and 5 give minus 26 to minus 27 dB and the others minus 35 to minus 37 dB. In three other loads all moments give minus 36 to minus 37 dB." src="images/starts-light.png">
+  <img alt="Noise beside the signal in 72 starts against the moment of the write. In three loads the moments 0, 2, 3 and 5 give minus 26 to minus 27 dB and the others minus 35 to minus 37 dB. In three other loads all moments give minus 36 to minus 37 dB." src="images/starts-light.png">
 </picture>
 
-The error of each of the 72 starts, as the receiver saw it. The numbers are in [`starts.csv`](../data/starts.csv).
+The noise just beside the signal in each of the 72 starts, against the signal itself, as the receiver saw it. This is not the error inside the signal, which is larger. The numbers are in [`starts.csv`](../data/starts.csv).
 
 - The receiver and the adapter's own second port agreed in 48 of 48 starts ([how the adapter hears itself](receive-and-transmit.md#listening-to-yourself)).
 - In seven loads that have noisy starts, moment 4 was clean in 10 of 10 starts and moment 0 noisy in 14 of 14.
