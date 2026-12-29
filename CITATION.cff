@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: If this work helped yours, please cite it together with the projects it builds on. They are named in docs/related-work.md.
+title: "mt7921-iq-tx: arbitrary I/Q transmit on the MediaTek MT7921AU"
+abstract: An open program for the Wi-Fi MCU of the MediaTek MT7921AU, host tools, a register map and conducted measurements. The chip sends arbitrary samples up to 5.4 MHz wide, narrow signals that jump across 78 MHz, and signals up to 18.8 MHz wide inside Wi-Fi 6 frames.
+type: software
+authors:
+  - name: The mt7921-iq-tx contributors
+    alias: Marq-Dev
+repository-code: https://github.com/Marq-Dev/mt7921-iq-tx
+license: MIT
+version: 0.1.0
+keywords:
+  - software-defined radio
+  - MT7921
+  - Wi-Fi
+  - transmitter
+  - NDS32
+  - Flipper One
