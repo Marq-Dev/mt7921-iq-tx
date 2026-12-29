@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<!--
+SPDX-FileCopyrightText: 2026 the mt7921-iq-tx contributors
+SPDX-License-Identifier: MIT
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MT7921AU I/Q transmit</title>
+<meta name="description" content="Arbitrary I/Q transmit on the MediaTek MT7921AU, the Wi-Fi chip in common USB adapters and in the Flipper One: an open program for the chip, host tools, a register map and measurements.">
+<meta name="viewport" content="width=device-width">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b1f4b'/%3E%3Cpath d='M5 25V18h4v7zm6.5 0V7h4v18zm6.5 0V13h4v12zM24 25V20h4v5z' fill='%23ff5c97'/%3E%3C/svg%3E">
+<style>
+@font-face { font-family: "Red Hat Display"; src: url(fonts/red-hat-display.woff2) format("woff2"); font-weight: 300 900; font-display: swap }
+@font-face { font-family: "Red Hat Text"; src: url(fonts/red-hat-text.woff2) format("woff2"); font-weight: 300 700; font-display: swap }
+:root {
+  color-scheme: light dark;
+  --bg: light-dark(#ffffff, #070f26); --ink: light-dark(#0b1f4b, #eef3ff); --quiet: light-dark(#4b5a80, #a9b7dc);
+  --line: light-dark(#d5dcec, #2a3c70); --panel: light-dark(#eef2fb, #0f1d42); --first: light-dark(#2a62d6, #8db4ff); --mark: light-dark(#e0115f, #ff5c97);
+}
+* { box-sizing: border-box; min-width: 0 }
+html { scroll-padding-top: 16px }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.55 "Red Hat Text", system-ui, sans-serif; overflow-x: clip }
+h1, h2, h3 { font-family: "Red Hat Display", system-ui, sans-serif; font-weight: 700; line-height: 1.08; margin: 0; text-wrap: balance }
+h1 { font-size: clamp(34px, 5.4vw, 60px); letter-spacing: -.02em }
+h2 { font-size: clamp(27px, 3.4vw, 40px); letter-spacing: -.015em }
+h3 { font-size: 21px }
+p { margin: 0; max-width: 68ch }
+a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 3px }
+a:hover { text-decoration-thickness: 2px }
+:focus-visible { outline: 3px solid var(--mark); outline-offset: 3px }
+section, footer, header > *:not(#band) { padding-inline: max(5vw, 16px) }
+section > *, footer > *, header > * > .in { width: 100%; max-width: 1240px; margin-inline: auto }
+section { padding-block: clamp(44px, 6vw, 84px); display: grid; gap: clamp(20px, 2.6vw, 34px) }
+section > h2 + p { margin-top: -8px; color: var(--quiet) }
+section > p > span { display: block; max-width: 68ch }
+small { font-size: 14px; color: var(--quiet); display: block; line-height: 1.5 }
+code { font: .92em/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; overflow-wrap: anywhere }
+
+header { background: #0b1f4b; color: #fff; --quiet: #b7c6ee; --mark: #ff5c97; --first: #8db4ff; --filler: #5b76b8; --line: #2c4380 }
+nav { padding-block: 18px }
+nav .in { display: flex; flex-wrap: wrap; gap: 4px 28px; align-items: center }
+nav a { text-decoration: none; min-height: 44px; display: flex; align-items: center }
+nav a:first-child { font: 700 18px "Red Hat Display", system-ui, sans-serif; margin-right: auto }
+nav a:hover { text-decoration: underline }
+.top { padding-block: clamp(18px, 3vw, 44px) clamp(18px, 2.4vw, 32px) }
+.top .in { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 20px 5vw; align-items: end }
+#band { height: clamp(230px, 34vw, 430px); position: relative }
+#band svg { display: block; width: 100%; height: 100%; touch-action: pan-y; cursor: crosshair }
+.pick { padding-block: 20px clamp(30px, 4vw, 52px) }
+.pick .in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 22px 5vw; align-items: start }
+#kinds { display: flex; flex-wrap: wrap; gap: 8px }
+button { font: 500 16px "Red Hat Text", system-ui, sans-serif; color: inherit; background: none; border: 1px solid var(--line); border-radius: 6px; min-height: 44px; padding: 0 14px; cursor: pointer }
+button:hover { border-color: currentColor }
+button[aria-pressed=true] { background: var(--mark); border-color: var(--mark); color: #14040b }
+#out { min-height: 128px }
+#out b { display: block; font: 700 clamp(30px, 3.6vw, 44px)/1.1 "Red Hat Display", system-ui, sans-serif }
+#out span { display: block }
+
+.three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px clamp(18px, 3vw, 44px) }
+.three > div { display: grid; gap: 12px; align-content: start }
+.three svg { width: 100%; height: 210px; display: block; background: var(--panel) }
+dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 4px 14px; margin: 0 }
+dt { color: var(--quiet) }
+dd { margin: 0; font-weight: 600 }
+
+table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums }
+th { text-align: left; font-weight: 500; color: var(--quiet); padding: 0 20px 8px 0 }
+td { border-top: 1px solid var(--line); padding: 13px 20px 13px 0; vertical-align: baseline }
+td:nth-child(2) { font: 700 21px/1.25 "Red Hat Display", system-ui, sans-serif }
+th:last-child, td:last-child { padding-right: 0 }
+
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px clamp(18px, 3vw, 44px) }
+.two svg { width: 100%; height: 300px; display: block }
+.deep { background: var(--panel) }
+pre { margin: 0; padding: 20px; background: #0b1f4b; color: #eef3ff; overflow-x: auto; line-height: 1.7; border-radius: 6px }
+.code { display: grid; gap: 10px }
+.code button { justify-self: start }
+footer { background: #0b1f4b; color: #fff; padding-block: 40px 52px; display: grid; gap: 14px }
+svg text { font: 14px "Red Hat Text", system-ui, sans-serif; fill: var(--quiet) }
+#band text { paint-order: stroke; stroke: #0b1f4b; stroke-width: 4px }
+
+@media (max-width: 760px) {
+  body { font-size: 16px }
+  .top .in, .pick .in, .three, .two { grid-template-columns: minmax(0, 1fr) }
+  .three svg { height: 170px }
+  .two svg { height: 250px }
+  thead { display: none }
+  tr { display: grid; padding-block: 12px; border-top: 1px solid var(--line) }
+  td { border: 0; padding: 1px 0 }
+  td:last-child { color: var(--quiet) }
+  td:last-child::before { content: "read by " }
+  tr td:last-child:empty { display: none }
+}
+</style>
+</head>
+<body>
+<header>
+  <nav><div class="in">
+    <a href="https://github.com/Marq-Dev/mt7921-iq-tx">mt7921-iq-tx</a>
+    <a href="https://github.com/Marq-Dev/mt7921-iq-tx/tree/main/docs">Docs</a>
+    <a href="https://github.com/Marq-Dev/mt7921-iq-tx/blob/main/docs/results.md">Results</a>
+    <a href="https://github.com/Marq-Dev/mt7921-iq-tx">Code</a>
+  </div></nav>
+  <div class="top"><div class="in">
+    <h1>21 signals at once from one Wi-Fi chip</h1>
+    <p>The MediaTek MT7921AU sits in common USB adapters and in the Flipper One. BirriaSDR made it a receiver. This project is about the other direction: arbitrary I/Q samples out of the antenna port, with an open program for the chip, host tools, a register map and measurements.</p>
+  </div></div>
+  <div id="band"><noscript>This chart needs JavaScript. The same figure is on the results page.</noscript></div>
+  <div class="pick"><div class="in">
+    <div id="out" aria-live="polite"></div>
+    <div>
+      <div id="kinds" role="group" aria-label="Kind of signal"></div>
+      <small style="margin-top: 16px">One Wi-Fi channel as a second radio heard it, over a cable with 36 dB of attenuation. The thin line between the signals is what makes the waveform a valid Wi-Fi frame. The results are from a ten-second recording in which the chip waited 40 times for other Wi-Fi, and after each wait the receivers had to find their signal again. The curve is from a shorter trial of the same signal.</small>
+    </div>
+  </div></div>
+</header>
+
+<section>
+  <h2>Three ways into the transmitter</h2>
+  <p><span>The same 80 MHz and the same 3.84 ms for each of them. Time runs down.</span></p>
+  <div class="three" id="ways">
+    <div>
+      <svg role="img" aria-label="A column 5.4 MHz wide without gaps"></svg>
+      <h3>Direct samples</h3>
+      <p>The chip's CPU writes the constant of the PHY's test generator, up to 6 million times per second. Best for anything up to 5 MHz wide, live from GNU Radio.</p>
+      <dl><dt>Width</dt><dd>up to 5.4 MHz</dd><dt>In time</dt><dd>no gaps</dd><dt>Error</dt><dd>−26 to −28 dB</dd></dl>
+      <a href="https://github.com/Marq-Dev/mt7921-iq-tx/blob/main/docs/direct-iq.md">How direct samples work</a>
+    </div>
+    <div>
+      <svg role="img" aria-label="Ten narrow blocks, each on another channel"></svg>
+      <h3>Tone hopping</h3>
+      <p>The same generator can also make tones, a new one every 187.5 ns. Best for narrow signals that jump across the band without retuning.</p>
+      <dl><dt>Width</dt><dd>1 MHz, anywhere in 78</dd><dt>In time</dt><dd>no gaps</dd><dt>Error</dt><dd>−16 to −19 dB</dd></dl>
+      <a href="https://github.com/Marq-Dev/mt7921-iq-tx/blob/main/docs/tone-hopping.md">How tone hopping works</a>
+    </div>
+    <div>
+      <svg role="img" aria-label="Blocks 18.8 MHz wide with short pauses between them"></svg>
+      <h3>Wi-Fi 6 frames</h3>
+      <p>Payload bits chosen so that the frame's waveform is another signal. Best for wide signals, or for many at once as in the picture above.</p>
+      <dl><dt>Width</dt><dd>up to 18.8 MHz</dd><dt>In time</dt><dd>pauses of 0.1 ms</dd><dt>Error</dt><dd>−14 to −21 dB</dd></dl>
+      <a href="https://github.com/Marq-Dev/mt7921-iq-tx/blob/main/docs/wifi-frames.md">How the frames work</a>
+    </div>
+  </div>
+</section>
+
+<section class="deep">
+  <h2>What the receivers read</h2>
+  <p><span>Whole signals, over a cable. A signal that is read by its author's own reader may share its author's mistakes, so each row names the program.</span></p>
+  <table>
+    <thead><tr><th>Signal<th>Received<th>Read by</thead>
+    <tbody>
+      <tr><td>Digital TV, DVB-T at 17.0 Mbit/s, one minute<td>99.98 % of 669,744 packets<td>GNU Radio
+      <tr><td>American digital TV, ATSC at 19.39 Mbit/s, one minute<td>99.85 % of 773,136 packets<td>GNU Radio
+      <tr><td>5G cell, 5 MHz, 22.6 Mbit/s, one minute<td>99.6 % of 54,000 blocks<td>srsRAN's library
+      <tr><td>QPSK, live from GNU Radio through SoapySDR, 30 s<td>no wrong bit in 29,916,271<td>GNU Radio
+      <tr><td>Satellite TV, 17 MHz wide, 25.5 Mbit/s, live in Wi-Fi frames, 5 s<td>all 74,002 packets<td>gr-dvbs2rx
+      <tr><td>Bluetooth LE packets on all 40 channels, no retuning<td>3,119 of 3,120 packets<td>our own reader
+    </tbody>
+  </table>
+  <p><a href="https://github.com/Marq-Dev/mt7921-iq-tx/blob/main/docs/results.md">All results, with what did not work</a></p>
+</section>
+
+<section>
+  <h2>A few CPU cycles decide whether a start is clean</h2>
+  <p><span>The same signal, played twice, can come out 9 dB noisier the second time. One register write makes the difference: its CPU cycle, modulo 8, holds for the whole play. Waybeam-sdr found the cause. These are 72 starts of our program on another adapter, and they agree.</span></p>
+  <div class="two" id="starts">
+    <div><h3>Three loads of the program</h3><svg role="img" aria-label="Moments 0, 2, 3 and 5 give an error of about minus 27 dB, moments 1, 4, 6 and 7 one of about minus 36 dB"></svg></div>
+    <div><h3>Three other loads</h3><svg role="img" aria-label="All eight moments give an error of about minus 36 dB"></svg></div>
+  </div>
+  <p><a href="https://github.com/Marq-Dev/mt7921-iq-tx/blob/main/docs/noisy-starts.md">Symptom, cause and limits</a></p>
+</section>
+
+<section class="deep">
+  <h2>What a second adapter would tell</h2>
+  <p><span>Everything here comes from one EDUP EP-AX1672. That is the largest gap, and the easiest one to close.</span></p>
+  <div class="three">
+    <div>
+      <h3>Report a board</h3>
+      <p>Seven tests, one evening. Four of them transmit nothing.</p>
+      <a href="https://github.com/Marq-Dev/mt7921-iq-tx/issues/new/choose">Open the form</a>
+    </div>
+    <div>
+      <h3>Try it on a Flipper One</h3>
+      <p>It has the same chip, with internal antennas and a smaller computer. We do not have one. A page of its own says what differs and what to test first.</p>
+      <a href="https://github.com/Marq-Dev/mt7921-iq-tx/blob/main/docs/flipper-one.md">Flipper One</a>
+    </div>
+    <div>
+      <h3>Take an open question</h3>
+      <p>Cold starts on other boards, 8 million values per second, sending and receiving at once. The list is sorted by effort.</p>
+      <a href="https://github.com/Marq-Dev/mt7921-iq-tx/blob/main/docs/open-questions.md">Open questions</a>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>Try it</h2>
+  <p><span>Everything up to the last line works without a radio or leaves the transmitter off. The last line belongs on a cable with attenuators, not on an antenna.</span></p>
+  <div class="code">
+<pre id="lines">git clone https://github.com/Marq-Dev/mt7921-iq-tx && cd mt7921-iq-tx
+python3 -m venv .venv && . .venv/bin/activate && pip install -e .
+python -m unittest discover -s tests
+firmware/toolchain.sh && firmware/build.py --check
+mt7921tx check
+mt7921tx play tone:250000 --mhz 2437 --level -20 --transmit</pre>
+    <button id="copy" type="button">Copy</button>
+  </div>
+  <p>This is research code. The host tools are a cleaned-up version of what we measured with. They pass their offline tests, send the same USB writes to a pretended adapter, and have not driven a real one yet. <a href="https://github.com/Marq-Dev/mt7921-iq-tx/blob/main/docs/setup.md">Setup</a> explains each step, and <a href="https://github.com/Marq-Dev/mt7921-iq-tx/blob/main/docs/safety.md">safety</a> comes before the last one.</p>
+</section>
+
+<footer>
+  <p>Built on <a href="https://github.com/snokvist/waybeam-sdr">waybeam-sdr</a>, <a href="https://github.com/luigifcruz/BirriaSDR">BirriaSDR</a>, <a href="https://github.com/Tangy-Soup/BirriaSDR-research">BirriaSDR-research</a>, <a href="https://github.com/mbound/hydraSDR">hydraSDR</a>, <a href="https://github.com/n0p/mt7921-re">mt7921-re</a> and the Linux driver <a href="https://github.com/openwrt/mt76">mt76</a>. <a href="https://github.com/Marq-Dev/mt7921-iq-tx/blob/main/docs/related-work.md">Related work</a> says who found what.</p>
+  <p>Independent of MediaTek and Flipper Devices. The names belong to their owners. What may be transmitted, where and with which license is your responsibility. MIT license, with parts under BSD-3-Clause-Clear.</p>
+</footer>
+
+<script>
+{
+  const $ = id => document.getElementById(id)
+  const NS = 'http://www.w3.org/2000/svg'
+  const add = (parent, name, attributes = {}, words) => {
+    const node = parent.appendChild(document.createElementNS(NS, name))
+    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value)
+    if (words !== undefined) node.textContent = words
+    return node
+  }
+  const table = async name => {
+    const answer = await fetch(`data/${name}.csv`)
+    if (!answer.ok) throw new Error(`${name}: ${answer.status}`)
+    const [head, ...rows] = (await answer.text()).trim().split(/\r?\n/).map(line => line.split(','))
+    return rows.map(row => Object.fromEntries(head.map((key, i) => [key, isNaN(row[i]) || row[i] === '' ? row[i] : +row[i]])))
+  }
+
+  // Who read which kind of signal, and how much of it. From docs/results.md, "Many protocols at once"
+  const KINDS = {
+    'FM radio': ['14 of 14', 'names and texts of the seven stations', 'redsea'],
+    'Bluetooth LE': ['76 %', 'of the packets on both channels', 'our own reader, checked in Wireshark'],
+    'QPSK': ['89 %', 'of the symbols, in the recording before this one', 'GNU Radio'],
+    'LoRa': ['189 of 248', 'messages on four channels', 'gr-lora_sdr'],
+    '4G cell': ['61 %', 'of the blocks', 'srsRAN 4G'],
+    'Morse code': ['All', 'of the text', 'multimon-ng'],
+    'pager': ['All', 'messages', 'multimon-ng'],
+    'thermometer': ['All', 'readings', 'rtl_433'],
+    'digital radio': ['79 %', 'of the sound frames of six stations', 'welle.io'],
+    'satellite TV': ['1,249 of 8,249', 'packets', 'gr-dvbs2rx'],
+    'Zigbee': ['All', 'packets', 'our own reader, checked in Wireshark'],
+  }
+  const MIDDLE = 2442, LOW = -34, HIGH = 19
+  let chosen = 'FM radio', spectrum = [], signals = []
+
+  function band() {
+    const box = $('band'), width = box.clientWidth, height = box.clientHeight
+    if (!spectrum.length || !width) return
+    const x = mhz => (mhz + 10) / 20 * width
+    const y = db => 6 + (HIGH - db) / (HIGH - LOW) * (height - 34)
+    const line = points => points.map((p, i) => `${i ? 'L' : 'M'}${x(p.offset_mhz).toFixed(1)} ${y(p.received_db).toFixed(1)}`).join('')
+    const svg = document.createElementNS(NS, 'svg')
+    svg.setAttribute('viewBox', `0 0 ${width} ${height}`)
+    svg.setAttribute('role', 'img')
+    svg.setAttribute('aria-label', 'Spectrum of one Wi-Fi channel with 21 signals of eleven kinds. The buttons below choose one kind.')
+    for (const db of [0, -10, -20, -30]) add(svg, 'line', {x1: 0, x2: width, y1: y(db), y2: y(db), stroke: 'var(--line)', 'stroke-width': 1})
+    const every = width < 600 ? 4 : 2
+    for (let mhz = -8; mhz <= 8; mhz += every) add(svg, 'text', {x: x(mhz), y: height - 6, 'text-anchor': 'middle'}, `${MIDDLE + mhz}${mhz === 8 ? ' MHz' : ''}`)
+    add(svg, 'path', {d: line(spectrum), fill: 'none', stroke: 'var(--filler)', 'stroke-width': 1})
+    for (const s of signals) {
+      const inside = spectrum.filter(p => Math.abs(p.offset_mhz - s.middle_mhz) <= s.width_mhz / 2)
+      const colour = s.signal === chosen ? 'var(--mark)' : 'var(--first)'
+      const [first, last] = [inside[0].offset_mhz, inside[inside.length - 1].offset_mhz]
+      add(svg, 'path', {d: `${line(inside)}L${x(last)} ${y(LOW)}L${x(first)} ${y(LOW)}Z`, fill: colour, 'fill-opacity': s.signal === chosen ? .5 : .17})
+      add(svg, 'path', {d: line(inside), fill: 'none', stroke: colour, 'stroke-width': 1.6, 'stroke-linejoin': 'round'})
+    }
+    box.replaceChildren(svg)
+    for (const db of [0, -10, -20, -30]) add(svg, 'text', {x: 6, y: y(db) - 5}, db ? `−${-db}` : '0 dB')
+    // Names above the signals, the chosen kind first, then the widest ones, as long as there is room
+    const taken = [], at = y(HIGH) + 14
+    for (const s of [...signals].sort((a, b) => (b.signal === chosen) - (a.signal === chosen) || b.width_mhz - a.width_mhz)) {
+      const label = add(svg, 'text', {x: x(s.middle_mhz), y: at, 'text-anchor': 'middle', style: `fill: ${s.signal === chosen ? 'var(--mark)' : '#fff'}`}, s.signal)
+      const half = label.getComputedTextLength() / 2 + 5, from = x(s.middle_mhz) - half, to = x(s.middle_mhz) + half
+      if (from < 0 || to > width || taken.some(([a, b]) => from < b && to > a)) label.remove()
+      else {
+        taken.push([from, to])
+        const top = Math.max(...spectrum.filter(p => Math.abs(p.offset_mhz - s.middle_mhz) < .1).map(p => p.received_db))
+        add(svg, 'line', {x1: x(s.middle_mhz), x2: x(s.middle_mhz), y1: at + 6, y2: y(top) - 4, stroke: s.signal === chosen ? 'var(--mark)' : 'var(--filler)', 'stroke-width': 1})
+      }
+    }
+    const point = event => {
+      const mhz = (event.clientX - svg.getBoundingClientRect().left) / width * 20 - 10
+      const far = s => Math.max(0, Math.abs(mhz - s.middle_mhz) - s.width_mhz / 2)
+      choose(signals.reduce((a, b) => far(b) < far(a) ? b : a).signal)
+    }
+    svg.addEventListener('pointermove', point)
+    svg.addEventListener('pointerdown', point)
+  }
+
+  function choose(kind) {
+    if (kind === chosen && $('out').childElementCount) return
+    chosen = kind
+    const [much, what, reader] = KINDS[kind]
+    const mine = signals.filter(s => s.signal === kind)
+    const wide = [...new Set(mine.map(s => s.width_mhz))].sort((a, b) => a - b)
+    const at = mine.length === 1 ? `at ${(MIDDLE + mine[0].middle_mhz).toFixed(2).replace(/0$/, '')} MHz` : `${mine.length} signals`
+    $('out').replaceChildren(...[['span', kind[0].toUpperCase() + kind.slice(1)], ['b', much], ['span', `${what}, read by ${reader}`],
+      ['small', `${at}, ${wide.length > 1 ? `${wide[0]} to ${wide[wide.length - 1]}` : wide[0]} MHz wide`]].map(([name, words]) => Object.assign(document.createElement(name), {textContent: words})))
+    for (const button of $('kinds').children) button.setAttribute('aria-pressed', button.textContent === kind)
+    band()
+  }
+
+  function ways() {
+    const pictures = [
+      [[2434.3, 5.4, 0, 3.84]],
+      [2404, 2462, 2430, 2478, 2412, 2446, 2470, 2420, 2454, 2438].map((mhz, i) => [mhz - .5, 1, i * .384, .384]),
+      [[2432.6, 18.8, 0, 1.64], [2432.6, 18.8, 1.73, 1.64], [2432.6, 18.8, 3.46, .38]],
+    ]
+    document.querySelectorAll('#ways svg').forEach((svg, i) => {
+      const width = svg.clientWidth, height = svg.clientHeight - 24
+      if (!width) return
+      svg.setAttribute('viewBox', `0 0 ${width} ${height + 24}`)
+      svg.replaceChildren()
+      for (const [mhz, wide, from, long] of pictures[i]) {
+        add(svg, 'rect', {x: (mhz - 2402) / 80 * width, width: wide / 80 * width, y: from / 3.84 * height, height: long / 3.84 * height, fill: 'var(--first)'})
+      }
+      add(svg, 'text', {x: 8, y: height + 17}, '2402 MHz')
+      add(svg, 'text', {x: width - 8, y: height + 17, 'text-anchor': 'end'}, '2482 MHz')
+    })
+  }
+
+  let started = []
+  function starts() {
+    if (!started.length) return
+    document.querySelectorAll('#starts svg').forEach((svg, i) => {
+      const width = svg.clientWidth, height = svg.clientHeight, left = 58, bottom = 46
+      if (!width) return
+      const x = moment => left + (moment + .5) / 8 * (width - left - 4)
+      const y = db => 10 + (-23 - db) / 16 * (height - bottom - 10)
+      svg.setAttribute('viewBox', `0 0 ${width} ${height}`)
+      svg.replaceChildren()
+      add(svg, 'rect', {x: x(3.5), width: x(4.5) - x(3.5), y: y(-23), height: y(-39) - y(-23), fill: 'var(--panel)'})
+      for (const db of [-26, -30, -34, -38]) {
+        add(svg, 'line', {x1: left, x2: width, y1: y(db), y2: y(db), stroke: 'var(--line)', 'stroke-width': 1})
+        add(svg, 'text', {x: left - 8, y: y(db) + 5, 'text-anchor': 'end'}, `−${-db} dB`)
+      }
+      const loads = [[1, 3, 4], [2, 5, 6]][i]
+      for (let moment = 0; moment < 8; moment++) {
+        add(svg, 'text', {x: x(moment), y: height - bottom + 18, 'text-anchor': 'middle', style: moment === 4 ? 'fill: var(--ink); font-weight: 700' : ''}, moment)
+        const here = started.filter(s => loads.includes(s.load) && s.moment === moment)
+        here.forEach((s, n) => {
+          const px = x(moment) + (n - (here.length - 1) / 2) * Math.min(7, width / 90), py = y(s.error_db), noisy = s.error_db > -31
+          const mark = noisy ? add(svg, 'path', {d: `M${px} ${py - 6}l5.5 9.5h-11Z`, fill: 'var(--mark)'}) : add(svg, 'circle', {cx: px, cy: py, r: 4.5, fill: 'var(--first)'})
+          add(mark, 'title', {}, `load ${s.load}, moment ${s.moment}: −${-s.error_db} dB`)
+        })
+      }
+      add(svg, 'text', {x: left + (width - left) / 2, y: height - 6, 'text-anchor': 'middle'}, width < 420 ? 'CPU cycle of the write, modulo 8' : 'CPU cycle of the write, modulo 8. The program uses 4')
+      if (!i) add(svg, 'text', {x: x(6.5), y: y(-26.8) + 5, 'text-anchor': 'middle', style: 'fill: var(--mark)'}, 'noisy')
+      add(svg, 'text', {x: x(i ? 3.5 : 2.5), y: y(i ? -33.4 : -35.8) + 5, 'text-anchor': 'middle', style: 'fill: var(--first)'}, i ? 'all clean' : 'clean')
+    })
+  }
+
+  for (const kind of Object.keys(KINDS)) {
+    const button = Object.assign(document.createElement('button'), {type: 'button', textContent: kind})
+    button.addEventListener('click', () => choose(kind))
+    $('kinds').append(button)
+  }
+  $('copy').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText($('lines').textContent); $('copy').textContent = 'Copied' } catch { $('copy').textContent = 'Select the lines and copy them' }
+  })
+  const all = () => { band(); ways(); starts() }
+  const sizes = new ResizeObserver(all)
+  sizes.observe(document.body)
+  Promise.all(['band-spectrum', 'band-signals', 'starts'].map(table)).then(tables => {
+    [spectrum, signals, started] = tables
+    choose(chosen)
+    all()
+  }).catch(error => { $('band').textContent = `The measurements could not be loaded (${error.message}).` })
+}
+</script>
+</body>
+</html>
