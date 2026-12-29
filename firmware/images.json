@@ -1,0 +1,52 @@
+{
+  "about": "Images that ran on a MediaTek MT7921AU adapter (EDUP EP-AX1672, chip ID 0x7961) when the results in docs/results.md were measured. build.py --check compares a build with the image named 'current'. Earlier images came from earlier states of the same source and are listed so that every result can be tied to the program that was running.",
+  "toolchain": {
+    "binutils": "2.44",
+    "target": "nds32le-elf",
+    "tarball_sha256": "ce2017e059d63e67ddb9240e9d4ec49c2893605035cd60e92ad53177f4377237"
+  },
+  "images": [
+    {
+      "name": "current",
+      "bytes": 27504,
+      "sha256": "e7f1e85eb5a55863084a2356762502faf1e810fb13436699163a74329db813db",
+      "commands": [1, 8, 9, 10, 11, 12, 13],
+      "ran": "I/Q play, receive, self-check, arm and tone hopping"
+    },
+    {
+      "name": "without-tones",
+      "bytes": 15936,
+      "sha256": "a356fa093089cbf811f4b6afbfc15b3eefe81d1d812ec7c85cd529cf8e6b84b4",
+      "commands": [1, 8, 9, 10, 11],
+      "ran": "I/Q play, receive, self-check, arm"
+    },
+    {
+      "name": "player-only",
+      "bytes": 13312,
+      "sha256": "304b0309cbe8e381396391856f3a1b988a33e030f1b1e99b64653973cc1a1402",
+      "commands": [1, 8],
+      "ran": "I/Q play. The same player code as in 'current', except for one jump target"
+    },
+    {
+      "name": "player-tight-copy",
+      "bytes": 13312,
+      "sha256": "fc0d0c739315939af59b4a2e37f53401fe17af4825fa853681dbd5bd4ec6065b",
+      "commands": [1, 8],
+      "ran": "I/Q play, with less time between the stores that start the copy engine"
+    },
+    {
+      "name": "player-untimed",
+      "bytes": 6976,
+      "sha256": "2a1d755570b6c792669f5cdb3d62cfbb06aaea158ef0f4cac49e234cd16132af",
+      "commands": [1, 8],
+      "ran": "I/Q play, before the bookkeeping was timed to the cycle"
+    },
+    {
+      "name": "player-first",
+      "bytes": 6288,
+      "sha256": "e2b6d7345837fc1bd68b7040a8684d263857c647baac9e13f51588124d31e51a",
+      "commands": [1, 8],
+      "ran": "I/Q play, before the wait was timed to the cycle"
+    }
+  ]
+}
