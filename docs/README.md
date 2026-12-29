@@ -30,6 +30,7 @@ Every claim here says what it rests on:
 | measured | Seen on our adapter, over a cable, with the receiver named beside it. If nothing else is said, a number is of this kind |
 | reported by … | Measured by someone else, not checked by us |
 | read from source | Found in published code, or in the chip's boot ROM |
+| read in the vendor firmware | Found by reading the firmware that MediaTek publishes for this chip, and told in our own words. See the [firmware policy](../FIRMWARE-POLICY.md) |
 | calculated | A simulation, the emulator or arithmetic. A simulation is not evidence of a radio signal |
 | inferred | Our explanation of what we saw. It may be wrong |
 | untested | Written down or built, but nobody has tried it on hardware |

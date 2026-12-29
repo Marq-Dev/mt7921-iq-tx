@@ -2,7 +2,7 @@
 
 Everything this project knows about the registers it touches, in one place. The names are ours or those of the source we read them in. MediaTek has published no register manual, so treat a meaning without a measurement as a good guess.
 
-**Basis** says how we know: **M** measured on our adapter, **S** read from source, **I** inferred. Sources are in [related work](related-work.md).
+**Basis** says how we know: **M** measured on our adapter, **S** read from source, **V** read in the vendor firmware, **I** inferred. Sources are in [related work](related-work.md).
 
 > [!WARNING]
 > Do not probe the shared bank of the analog chip blindly. It also holds the controls of the chip's permanent memory (`0x130` to `0x148`). Nothing in this repository writes there.
@@ -36,7 +36,7 @@ The times are for a bus clock of 160 MHz. Data RAM ends at `0x02058000` on the M
 | Mechanism | Address | Known fields or current use | Basis |
 |---|---|---|---|
 | Microsecond counter | `0x89020068` | free running | M |
-| Bus clock | `0x81026004` | 960 MHz / (`[7:2]` + 2). At rest `0x2ba09f29`, which is 80 MHz | M |
+| Bus clock | `0x81026004` | 960 MHz / (`[7:2]` + 2). At rest `0x2ba09f29`, which is 80 MHz. The vendor firmware sets `[7:2]` to 4, which is 160 MHz, for captures 80 MHz wide | M, V |
 | Power-on of the PHY | `0x00837142` | function in the boot ROM, no arguments | S |
 | Boot ROM ready | `0x7c0600f0` | `[2:0]` = 1 | S |
 | Chip identity | `0x70010200` | reads `0x7961` | M |
@@ -154,7 +154,7 @@ What the other settings do, more than 700 per band, is mostly unknown. The [list
 ## Unknown
 
 - **An analog gain control for transmitting.** `0x60c` shows a gain and takes no value. What sets it?
-- **Anything between the capture memory and the transmitter.** We looked for a register that takes a memory address and feeds the transmitter, and found none. That is no proof that there is none.
+- **Anything between the capture memory and the transmitter.** Neither the boot ROM nor the vendor firmware uses a register that takes a memory address and feeds the transmitter ([where we looked](open-questions.md#another-way-into-the-transmitter)). One that no software touches may still exist.
 - **The clock of the I/Q register.** The time of one write suggests a bridge at 160 MHz. A faster way to that register would raise the sample rate directly.
 - **Single bits** of the generator configuration, the gain control and the front end.
 

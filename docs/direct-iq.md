@@ -78,14 +78,14 @@ The speed limit is the time that one write to the register takes. It follows the
 | Bus clock | Field | One write | Writes per second | Comment |
 |---|---|---|---|---|
 | 80 MHz | 10 | 237.5 ns | 4.21 million | as the chip starts |
-| 160 MHz | 4 | 156.3 ns | 6.40 million | used here. The MT7922 runs at it under its vendor firmware (reported by waybeam-sdr) |
+| 160 MHz | 4 | 156.3 ns | 6.40 million | used here, and a normal setting: the vendor firmware chooses it for captures 80 MHz wide (read there), and the MT7922 rests at it (reported by waybeam-sdr) |
 | 192 MHz | 3 | 143.8 ns | 6.96 million | overclock |
 | 240 MHz | 2 | 125.0 ns | 8.00 million | overclock |
 | 320 MHz | 1 | 112.5 ns | 8.89 million | overclock |
 
 A write takes about 13 bus clocks plus 75 ns, within 4 ns. All five times are whole multiples of 6.25 ns, one period of 160 MHz. That fits a bridge between the bus and the radio that passes one write at a time (inferred). At every setting at least 360,448 values were written and read back without a wrong bit.
 
-The copy engine is not faster than the CPU at this register. We looked for another way in, a register that takes a memory address and feeds the transmitter, and found none. [Open questions](open-questions.md#another-way-into-the-transmitter) lists what is left.
+The copy engine is not faster than the CPU at this register. A register that takes a memory address and feeds the transmitter would lift the limit, but neither the boot ROM nor the vendor firmware uses one. [Open questions](open-questions.md#another-way-into-the-transmitter) says where we looked and what is left.
 
 What the player reaches on the adapter:
 

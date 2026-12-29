@@ -67,14 +67,25 @@ The converter holds each value until the next one, which makes copies at every m
 
 That would give 7 MHz instead of 4.8. It needs two things:
 
-- **The bus at 320 MHz.** One write then takes 14.4 CPU cycles on our adapter (measured with the generator off, no wrong bit in 360,448 values), and 15.2 on an MT7922 according to waybeam-sdr. That is under the 16 cycles that one value has. It is an overclock: 160 MHz is the highest clock that anyone has reported from the vendor firmware.
+- **The bus at 320 MHz.** One write then takes 14.4 CPU cycles on our adapter (measured with the generator off, no wrong bit in 360,448 values), and 15.2 on an MT7922 according to waybeam-sdr. That is under the 16 cycles that one value has. It is an overclock: 160 MHz is the highest setting that we found in the vendor firmware or that anyone has reported from it.
 - **A loop without a decision per value.** The present player looks at the cycle counter for each value, which takes 17 cycles. A loop in which the instructions themselves take 16 cycles and only every eighth value goes by the counter kept the values within 0.06 cycles of their time. That is enough for 46 dB, but it exists in the emulator only. Its weak spot: it wins back only 4 cycles in 8 values if the bus holds up a write.
 
 The first test is silent: reference, 1 s and 10 s at 320 MHz, the new loop, reference again. How clean such a signal is, only a receiver can tell.
 
 ### Another way into the transmitter
 
-One 32-bit write per value is the bottleneck. A register that takes a memory address and feeds the transmitter would lift it. We looked for one and found none, which is not a proof. Untried hints:
+One 32-bit write per value is the bottleneck. A register that takes a memory address and feeds the transmitter would lift it.
+
+**No software for this processor uses one.** We could decode 99.98 % of the code in the chip's boot ROM and 99.7 % of the vendor firmware's. No function in them gives a register of the radio a series of samples. One hands the radio a memory address, for the radar detector, and there the radio writes. These places looked promising and are not it:
+
+| Place | Why not |
+|---|---|
+| Correction tables of the amplifier, the shaping filter, the words against carrier leakage | They bend a signal that is already there. One write brings at most two real numbers, no more than the constant does |
+| Weights for beamforming | One set for each Wi-Fi carrier, with about 31 writes per set |
+| The generator of test frames | It takes the description of a frame, not samples |
+| The copy engine or a second writer | They go over the same bridge, so the times add up (reported by waybeam-sdr for the MT7922) |
+
+What remains is a register that no software touches. Nobody can rule that out. Untried hints:
 
 - The time of one write fits a bridge that passes one write at a time at 160 MHz. Is there a second door?
 - The capture block can look at many places in the receiver. Does one of its sources show the transmitter's digital signal? That would also be a way to check a signal without a second radio.

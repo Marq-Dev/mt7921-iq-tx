@@ -54,7 +54,7 @@ Never use any of this to disturb others or to imitate somebody's network or devi
 
 - Nothing here writes to permanent memory. The program lives in RAM, and all registers it sets are volatile. After unplugging, the adapter is as before. The controls of the chip's permanent memory (`0x130` to `0x148` in the bank that both ports share) are never written, and [a test](../tests/test_session.py) watches over that.
 - If the chip hangs, unplug it and plug it in again. That always helped so far.
-- While it plays, the program runs the chip's bus at 160 MHz. The MT7922 uses this clock under its vendor firmware (reported by waybeam-sdr). Faster settings are an overclock. We ran them for a few seconds with the transmitter off, and nobody can promise that they do no harm.
+- While it plays, the program runs the chip's bus at 160 MHz, twice its clock at rest. That is no overclock: the vendor firmware chooses the same setting for captures 80 MHz wide (read there), and the MT7922 rests at it (reported by waybeam-sdr). Faster settings are one. We ran them for a few seconds with the transmitter off, and nobody can promise that they do no harm.
 - One minute of continuous transmission is the longest we tried.
 
 ## For other people's privacy
