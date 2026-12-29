@@ -31,7 +31,7 @@ SIDE, POINTS = 64, 1024                              # input values on each side
 WRITTEN, TAKEN, OVER, CUT, STOP, FAILED = range(6)   # laps written, laps taken, the source has ended, values cut off, please stop, an error
 HEAD = 64                                            # numbers before the laps' sums
 IDLE, TAIL = 1., 2                                   # seconds of silence after which a source counts as gone, silent laps at the end
-STEP = .01                                           # seconds between two corrections of the frequency
+STEP, READ = .01, 1 << 16                            # seconds between two corrections of the frequency, at most. Bytes read at once
 # How the frequency of the measured adapter falls while it sends: seconds after the start, millionths to add. From three plays of a minute
 # at 2416 MHz, which differed by up to 0.14. It warms up (inferred). Relative to one second after the start
 WARMING = ((0, -.07), (1, 0), (2, .16), (3, .36), (4, .56), (5, .75), (6, .93), (8, 1.26), (10, 1.58), (12, 1.85), (15, 2.19), (20, 2.72),
@@ -381,7 +381,7 @@ def fill(store, read, kind, convert, parent=None, switches=None, gain=1.):
         nonlocal rest
         try:
             hurry()
-            while not over.is_set() and (data := read(1 << 16)):
+            while not over.is_set() and (data := read(READ)):
                 data = rest + data
                 whole = len(data) // size * size
                 rest, x = data[whole:], samples.numbers(data[:whole], kind)

@@ -98,7 +98,8 @@ def _live(a, s, source, kind, rate, seconds, shift, level, gain):
     """Practice first, then the source. Ctrl-C ends the signal in order."""
     level_power = power(a)
     s.practise()                                     # the first one after a start may need a new start, and the null value depends on the gain
-    with stream.Live(source, kind, rate, s.image, seconds, a.store, shift=shift, mhz=a.mhz, ppm=a.ppm, offset=s.null(a.power), level=level, warm=a.warm,
+    null = complex(*a.null) if a.null else s.null(a.power)
+    with stream.Live(source, kind, rate, s.image, seconds, a.store, shift=shift, mhz=a.mhz, ppm=a.ppm, offset=null, level=level, warm=a.warm,
                      gain=gain) as live:
         live.wait()
         before = signal.signal(signal.SIGINT, live.source.stop)
@@ -107,7 +108,7 @@ def _live(a, s, source, kind, rate, seconds, shift, level, gain):
             got = s.play(live.source, power=level_power, lag=live.lag, moment=a.moment)
         finally:
             signal.signal(signal.SIGINT, before)
-        return {**facts(s), 'source': live.source.report(), 'play': got}
+        return {**facts(s), 'null': [round(null.real, 1), round(null.imag, 1)], 'source': live.source.report(), 'play': got}
 
 
 def play(a):
@@ -180,13 +181,14 @@ def tones_(a):
 def compare_(a):
     """Says how closely a recording follows the file that was played: error, mirror image, carrier, frequency. Needs no adapter."""
     path, kind, rate, _ = samples.about(a.sent.expanduser(), a.rate, a.kind)
-    size, new = 2 * np.dtype(samples.KINDS[kind]).itemsize, regs.TICKS / player.USUAL
-    sent = samples.numbers(path.read_bytes()[:int(a.seconds * rate) * size], kind)
-    path, kind, rate_, middle = samples.about(a.recording.expanduser(), a.recorded_rate, a.recorded_kind)
+    new = regs.TICKS / player.USUAL
+    sent, = compare.played(np.memmap(path, 'u1', 'r'), kind, rate, [(0, int(a.seconds * new))], .9 / samples.loudest(path, kind), a.warm,
+                           shift=a.shift, mhz=a.mhz, ppm=a.ppm, level=a.level)
+    path, kind, rate, middle = samples.about(a.recording.expanduser(), a.recorded_rate, a.recorded_kind)
     middle = a.recorded_mhz * 1e6 if a.recorded_mhz else middle or a.mhz * 1e6
-    start = max(0., compare.begins(path, kind, rate_) - compare.BEFORE)
-    got = compare.cut(path, kind, rate_, start, a.seconds + 2, new, middle - a.mhz * 1e6)
-    out = compare.fit(samples.values(sent, rate, player.USUAL, a.shift, a.mhz, offset=0), got, new, a.mhz)
+    start = max(0., compare.begins(path, kind, rate) - compare.BEFORE)
+    got = compare.cut(path, kind, rate, start, a.seconds + 2, new, middle - a.mhz * 1e6)
+    out = compare.fit(sent, got, new, a.mhz, null=complex(*a.null) if a.null else None)
     if not out:
         raise SystemExit('The signal is not in the recording')
     tell({**out, 'starts_at_s': round(start + out['starts_at_s'], 4)})
@@ -209,14 +211,19 @@ def parser():
             how.add_argument('--copies', type=Path, nargs='+', metavar='COPY', help='the same with settings of this adapter, from `mt7921tx save`')
         return c
 
+    def values(c, null):
+        """What decides which values a file becomes."""
+        c.add_argument('--level', type=float, default=0., metavar='DB', help='0 to -40 dB (default 0)')
+        c.add_argument('--ppm', type=float, default=0., help='millionths to add to the frequency, if the crystal is that much slow (default 0)')
+        c.add_argument('--warm', type=float, default=1., metavar='PART',
+                       help='how much of the usual drift while the adapter warms up is taken off, 0 for none (default 1)')
+        c.add_argument('--null', type=float, nargs=2, metavar=('I', 'Q'), help=null)
+
     def sending(c, samples_=True):
         c.add_argument('--transmit', action='store_true', help='switch the transmitter on')
         c.add_argument('--power', type=int, default=0, choices=range(81), metavar='STEPS', help='0 to 80, about 0.13 dB stronger per step (default 0)')
         if samples_:
-            c.add_argument('--level', type=float, default=0., metavar='DB', help='0 to -40 dB (default 0)')
-            c.add_argument('--ppm', type=float, default=0., help='millionths to add to the frequency, if the crystal is that much slow (default 0)')
-            c.add_argument('--warm', type=float, default=1., metavar='PART',
-                           help='how much of the usual drift while the adapter warms up is taken off, 0 for none (default 1)')
+            values(c, 'the I/Q value at which no carrier is left, as examples/loopback.py finds it (default: that of our adapter)')
             c.add_argument('--store', type=float, default=.5, metavar='S', help='seconds that wait ready to play (default 0.5)')
             c.add_argument('--moment', type=int, default=player.MOMENT, choices=range(8),
                            help=f'when the transmit path is switched on: makes a start clean or noisy (default {player.MOMENT}, docs/noisy-starts.md)')
@@ -259,7 +266,8 @@ def parser():
     c.add_argument('--recorded-rate', type=float, metavar='HZ')
     c.add_argument('--recorded-mhz', type=float, help='where the receiver was tuned, if not to --mhz')
     c.add_argument('--mhz', type=int, default=2437)
-    c.add_argument('--shift', type=float, default=0., metavar='HZ', help='as it was for `play`')
+    c.add_argument('--shift', type=float, default=0., metavar='HZ', help='as for `play`, like the next four')
+    values(c, 'as `play` printed it. Then the best one is worked out, and whether the start was a noisy one (docs/noisy-starts.md)')
     c.add_argument('--seconds', type=float, default=.3, help='how much of the file, from its beginning (default 0.3)')
     c = command('tones', tones_)
     c.add_argument('file', type=Path)

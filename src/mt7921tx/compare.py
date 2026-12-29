@@ -1,16 +1,36 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 the mt7921-iq-tx contributors
-"""How closely a recording follows the values that were sent. Error figures in docs/results.md come from this.
+"""How closely a recording follows the values that were sent (docs/setup.md, "Record and compare").
 
 The adapter's carrier and its sample clock come from one crystal, so one error in frequency explains both. In every millisecond the recording is taken
 as the signal, its mirror image, the leaking carrier and the receiver's own steady offset, plus the rest. The rest is the error, noise included."""
 import numpy as np
 
-from .samples import KINDS, numbers, resample, turn
+from . import player, stream
+from .samples import KINDS, iq, numbers, resample, turn
 
 REACH = 25.                                          # ppm that the two crystals may be apart
 STEP, CALM = 1e-3, 100                               # seconds, and so many of them together, to find where a recording gets louder
 BEFORE = .6                                          # seconds that `fit` gets from before that
+SHORT = 64                                           # values over which the phase counts as steady
+NOISY = 4.                                           # steps. The mean pulse was 0 in clean starts and 8 to 34 in noisy ones (docs/noisy-starts.md)
+
+
+def played(data, kind, old, parts, gain=1., warm=1., **how):
+    """What `mt7921tx play` makes of the samples in a file's bytes, as if every value left on time, and without the null value.
+
+    parts: which values, as (first, how many). gain, warm, how: as for stream.Live. The player takes off how the adapter's frequency usually falls
+    while it warms up. So on air the signal moves away from the leaking carrier, and only with that in the values does one crystal explain both."""
+    convert, made, out = stream.Converter(old, player.USUAL, offset=0, warm=warm, late=np.zeros(stream.LAP), **how), 0, [[] for _ in parts]
+    for a in range(0, len(data) + stream.READ, stream.READ):         # as the player reads them, because the frequency changes with every piece
+        x = data[a:a + stream.READ]
+        values = iq(convert(numbers(x, kind) * np.float32(gain)) if len(x) else convert.rest()).astype(np.complex64)
+        for (first, count), got in zip(parts, out):
+            got.append(values[max(0, first - made):max(0, first + count - made)])
+        made += len(values)
+        if not len(x) or made >= max(first + count for first, count in parts):
+            break
+    return [np.concatenate(got) for got in out]
 
 
 def begins(path, kind, rate):
@@ -43,6 +63,12 @@ def _part(u, a, block, delay):
     return np.fft.ifft(np.fft.fft(v) * np.sinc(f) * np.exp(-2j * np.pi * f * (delay + .5)))[side:-side]
 
 
+def _strengths(parts, r):
+    """Of the columns of `parts` in `r`, by least squares. Also if two columns are the same."""
+    back = np.conj(parts.T)
+    return np.linalg.lstsq(back @ parts, back @ r, rcond=1e-12)[0]
+
+
 def _lines(x, rate, low, high, count=8, width=6.):
     """Frequencies of the strongest steady tones between `low` and `high` Hz."""
     size = 1 << int(np.ceil(np.log2(len(x))))
@@ -57,12 +83,16 @@ def _lines(x, rate, low, high, count=8, width=6.):
     return out
 
 
-def fit(sent, got, rate, mhz=2437, reach=REACH, first=1.5, ppm=0.):
+def fit(sent, got, rate, mhz=2437, reach=REACH, first=1.5, ppm=0., null=None):
     """Both at `rate`, the recording centred on the frequency that the adapter was tuned to. Searched within `reach` ppm of `ppm` (how much too low
     the adapter's frequency is) and the `first` seconds. None if the signal is not there.
 
-    Returns decibels against the signal: error_db (all that is left), receiver_noise_db (what the recording holds in the same band before the start,
-    if it begins early enough), mirror_db, carrier_db. And ppm as found, starts_at_s, compared_s."""
+    Returns decibels against the signal: error_db (all that is left), equalized_error_db (after the filter that suits best, which is what most
+    receivers do), phase_corrected_error_db (with the phase wobble taken out as well), receiver_noise_db (what the recording holds in the same band
+    before the start, if it begins early enough), mirror_db, carrier_db. And phase_wobble_deg, ppm as found, starts_at_s, compared_s.
+
+    null: the null value of that play, if `sent` is in the generator's steps. Then there are also best_null, at which no carrier would have been
+    left, and pulse_steps, the mean pulse where the I word passes the generator's zero upwards. It tells a noisy start (more than NOISY)."""
     block = 1 << round(np.log2(rate * 1e-3))
     blocks = min(len(sent), int(rate / 2)) // block
     if not blocks:
@@ -111,14 +141,17 @@ def fit(sent, got, rate, mhz=2437, reach=REACH, first=1.5, ppm=0.):
                 places[n] = hz
         return places.items()
 
-    def look_at(a, where, hz, phase=0.):
-        """The signal at `a`, its mirror image, the carrier and the receiver's offset, as strengths and parts, and what is left."""
+    def parts_at(a, where, hz, phase=0.):
+        """The signal at `a`, its mirror image, the carrier and the receiver's offset. And what was received."""
         b = int(np.floor(where))
         s = _part(sent, a, block, where - b)
         back = np.exp(-1j * (phase + 2 * np.pi * hz / rate * np.arange(block)))
-        r = got[b:b + block] * back                  # `back` is also where the HackRF's own offset ends up
-        parts = np.stack((s, np.conj(s), np.ones(block), back), 1)
-        c = np.linalg.lstsq(parts, r, rcond=None)[0]
+        return np.stack((s, np.conj(s), np.ones(block), back), 1), got[b:b + block] * back             # `back` is also where the HackRF's own offset ends up
+
+    def look_at(*where):
+        """How strong each of them is, the parts themselves, and what is left."""
+        parts, r = parts_at(*where)
+        c = _strengths(parts, r)
         return c, parts, r - parts @ c
 
     def unexplained(where, hz, at, places):
@@ -170,7 +203,7 @@ def fit(sent, got, rate, mhz=2437, reach=REACH, first=1.5, ppm=0.):
                 change = .3 * np.angle(c[0] * np.conj(before)) / (2 * np.pi) * rate / block
                 hz, where = hz + change, where + a * change / mhz / 1e6
             before = c[0]
-            path.append((a, now, hz))
+            path.append((a, now, hz, phase))
             rows.append((abs(c[0]) ** 2 * power, abs(c[1]) ** 2 * power, abs(c[2]) ** 2 * block, (abs(np.fft.fft(rest)[band]) ** 2).sum() / block))
         return rows, path
 
@@ -180,19 +213,56 @@ def fit(sent, got, rate, mhz=2437, reach=REACH, first=1.5, ppm=0.):
         off, wide = 0., .5
         for _ in range(6):
             off = min(off + wide * np.linspace(-1, 1, 5), key=lambda v: sum(
-                np.linalg.norm(look_at(a, now + v, hz)[2]) ** 2 for a, now, hz in some if 0 <= now + v < len(got) - block - 1))
+                np.linalg.norm(look_at(a, now + v, hz)[2]) ** 2 for a, now, hz, _ in some if 0 <= now + v < len(got) - block - 1))
             wide /= 2
         where, hz = where + off, path[0][2]
         rows, path = follow(where, hz)
+
+    def equalized(path):
+        """The same blocks as a receiver sees them that evens out its channel and follows the phase."""
+        window = np.hanning(block + 1)[:-1, None]
+        zero = -1024 - null.real if null is not None else 0.
+        up = np.concatenate(([False], (sent.real[1:] >= zero) & (sent.real[:-1] < zero))).astype(np.complex64)
+        spectra, carrier = [], []
+        for a, now, hz, phase in path:
+            parts, r = parts_at(a, now, hz, phase)
+            r = np.stack((r, _part(up, a, block, now % 1)), 1)
+            c = _strengths(parts, r)
+            r = r - parts[:, 1:] @ c[1:]             # what is left are the signal, the error, and the places where I passes zero
+            turned = np.exp(-1j * np.angle(c[0, 0]))
+            spectra.append(np.fft.fft(np.concatenate((parts[:, :1], r[:, :1] * turned, r[:, 1:]), 1) * window, axis=0).T)
+            carrier.append(c[2, 0] * turned)
+        power = (abs(np.array(spectra)[:, 0]) ** 2).sum(0)
+        used = power > power.max() * 1e-3            # the window keeps this from reaching beyond the signal, unlike `band`
+        s, r, p = np.swapaxes(spectra, 0, 1) * used
+        power = np.where(used, power, 1)
+        channel = (r * np.conj(s)).sum(0) / power
+        p = np.fft.ifft((p - (p * np.conj(s)).sum(0) / power * s) * channel)
+        s, r = np.fft.ifft(s * channel), np.fft.ifft(r)
+        signal = (abs(s) ** 2).sum()
+        out = {'equalized_error_db': (abs(r - s) ** 2).sum() / signal * len(path) / (len(path) - 1)}
+        cross, weight = ((v).reshape(len(path), -1, SHORT).sum(2) for v in (r * np.conj(s), abs(s) ** 2))
+        r = r * np.exp(-1j * np.repeat(np.angle(cross), SHORT, 1))
+        out['phase_corrected_error_db'] = left = (abs(r - s) ** 2).sum() / signal
+        out = {k: round(float(10 * np.log10(v)), 1) for k, v in out.items()}
+        wobble = (weight * np.angle(cross) ** 2).sum() / weight.sum() - left / 2 / SHORT / used.mean()          # noise looks like a little wobble
+        out['phase_wobble_deg'] = round(float(np.degrees(np.sqrt(max(0, wobble)))), 1)
+        if null is not None:
+            middle = used & (abs(np.fft.fftfreq(block)) < .01)
+            best = null - np.mean(carrier) / channel[middle if middle.any() else used].mean()
+            out['best_null'] = [round(float(best.real), 1), round(float(best.imag), 1)]
+            out['pulse_steps'] = round(float((np.conj(p) * (r - s)).sum().real / (abs(p) ** 2).sum()), 1)
+        return out
+
     start = where / rate
-    if not rows:
+    if len(rows) < 2:
         return None
     # The receiver's own noise in the same band, from before the start. The adapter's carrier comes on a little earlier.
     quiet = [got[a:a + block] for a in range(0, int((start - .15) * rate) - block, 4 * block)]
     noise = np.mean([(abs(np.fft.fft(q - q.mean())[np.roll(band, round(hz / step))]) ** 2).sum() / block for q in quiet]) * len(rows) if quiet else np.nan
     signal, mirror, carrier, rest = np.array(rows).sum(0)
     db = lambda v: round(float(10 * np.log10(v / signal + 1e-12)), 1)
-    return {'error_db': db(rest), 'receiver_noise_db': db(noise) if quiet else None, 'mirror_db': db(mirror), 'carrier_db': db(carrier),
+    return {'error_db': db(rest), **equalized(path), 'receiver_noise_db': db(noise) if quiet else None, 'mirror_db': db(mirror), 'carrier_db': db(carrier),
             'ppm': round(float(-hz / mhz), 2), 'starts_at_s': round(float(start), 4), 'compared_s': round(len(rows) * block / rate, 3)}
 
 

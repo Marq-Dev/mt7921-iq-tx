@@ -79,13 +79,15 @@ class Loopback(test_cli.Commands):
     def test_noise(self):
         """The first 150 ms of it, as they would arrive."""
         self.enterContext(mock.patch.object(loopback, 'PIECE', .15))
-        x = samples.numbers(loopback.noise(1)[:int(.15 * loopback.SENT)].tobytes(), 'cs16')
-        rate = regs.TICKS / player.USUAL
-        self.recording(.1 * compare.on_air(samples.values(x, loopback.SENT, player.USUAL, offset=0), rate, loopback.RATE, ppm=3., start=.01, noise_db=-90))
+        x, rate = loopback.noise(1), regs.TICKS / player.USUAL
+        y, = compare.played(x.tobytes(), 'cs16', loopback.SENT, [(0, int(.15 * rate))], .9 * 32768 / abs(x.astype(int)).max())
+        self.recording(.1 * compare.on_air(y, rate, loopback.RATE, ppm=3., start=.01, carrier_db=-20, noise_db=-90))
         one, = self.loopback('--seconds', 1, '--gain', 24, 22, '--moment', 6, '--transmit', '--store', .1)
         self.assertEqual((one['moment'], one['gain'], one['fault'], one['adapter']['play']['armed_at']), (6, [24, 22], None, 6))
         self.assertAlmostEqual(one['error_db_each_second'][0], -32, delta=2)          # from the noise and the steps of 8 bits above
         self.assertAlmostEqual(one['ppm'], 3, delta=.2)
+        self.assertEqual(one['start'], 'clean')
+        self.assertAlmostEqual(complex(*one['best_null']), complex(*one['adapter']['null']) - .1 * np.sqrt(np.mean(abs(y) ** 2)), delta=1)
         self.assertFalse(list(self.folder.glob('recording*')))
 
     def test_nothing_arrives(self):

@@ -269,6 +269,38 @@ class Compare(unittest.TestCase):
             self.assertAlmostEqual(out['starts_at_s'], .2, delta=1e-3)
         self.assertIsNone(compare.fit(other, got, rate, mhz, first=.25))
 
+    def test_what_the_player_makes_of_a_file(self):
+        """The same values as the live path, down to the phase of the warm-up drift, apart from the corrections for values that leave late."""
+        x, rate = signal(2e6, .9), regs.TICKS / player.USUAL
+        x = np.rint(np.stack((x.real, x.imag), 1) * 20000).astype('<i2')
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(stream, 'is_timed', lambda *_: True):
+            x.tofile(Path(d) / 'x.cs16')
+            with stream.Live(str(Path(d) / 'x.cs16'), 'cs16', 2e6, b'', 1., 1., offset=OFFSET) as live:
+                live.wait()
+                got = values(np.concatenate([np.frombuffer(p, '<u4').copy() for p in iter(live.source.lap, None)])) - OFFSET
+        parts = [(0, 30000), (int(.8 * rate), 30000)]
+        for (at, many), want in zip(parts, compare.played(x.tobytes(), 'cs16', 2e6, parts)):
+            here = got[at:at + many]
+            self.assertLess(np.mean(abs(here - want) ** 2) / np.mean(abs(want) ** 2), 1e-3)
+        steady = compare.played(x.tobytes(), 'cs16', 2e6, parts[1:], warm=0.)[0]
+        self.assertGreater(np.mean(abs(here - steady) ** 2) / np.mean(abs(here) ** 2), .1)        # another phase, without the drift
+
+    def test_a_noisy_start_and_the_null_value(self):
+        """Pulses where I passes the generator's zero, a filter in the receiver and a wrong null value, all found again."""
+        rate, null, rng = 1e6, complex(-985, -16), np.random.default_rng(4)
+        y = np.rint(signal(rate, .2, .6).view(np.float32) * 1000).view(np.complex64)
+        up = np.concatenate(([False], (y.real[1:] >= -39) & (y.real[:-1] < -39)))
+        strength = np.sqrt(np.mean(abs(y) ** 2))
+        for share in (0, .3):
+            hit = up & (rng.random(len(y)) < share)
+            on_air = compare.on_air(y + 45 * hit, rate, rate, ppm=5., start=.1, carrier_db=20 * np.log10(20 / strength), noise_db=-28, fine=2)
+            on_air = on_air + .1 * np.concatenate((np.zeros(2), on_air[:-2]))         # an echo stands for the filter
+            out = compare.fit(y, on_air.astype(np.complex64), rate, first=.12, null=null)
+            self.assertAlmostEqual(out['pulse_steps'], 45 * share, delta=1.5)
+            self.assertAlmostEqual(out['best_null'][0], null.real - 20 - 45 * hit.mean(), delta=2)
+            self.assertAlmostEqual(out['best_null'][1], null.imag, delta=2)
+            self.assertLess(out['equalized_error_db'], out['error_db'] - 3)
+
 
 class Module(unittest.TestCase):
     def test_what_it_starts_with(self):

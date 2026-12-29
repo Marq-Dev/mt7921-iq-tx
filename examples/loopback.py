@@ -1,6 +1,7 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 the mt7921-iq-tx contributors
-"""Plays noise 4.5 MHz wide, records it with a HackRF, and says how closely the recording follows it. The numbers suit a board report.
+"""Plays noise 4.5 MHz wide, records it with a HackRF, and says how closely the recording follows it, whether it was a clean start, and which null
+value suits the adapter best. The numbers suit a board report.
 
     python3 examples/loopback.py --tone --transmit                                        # first: does it arrive, and how loud is it?
     python3 examples/loopback.py --gain 16 24 --transmit
@@ -22,7 +23,7 @@ import time
 
 import numpy as np
 
-from mt7921tx import cli, compare, player, regs, samples
+from mt7921tx import cli, compare, player, regs
 
 HACKRF = ['hackrf_transfer']
 BESIDE, RATE = 3, 12_800_000                         # the HackRF is tuned so many MHz lower, because it is deaf in its middle
@@ -91,16 +92,24 @@ def tone(path, start, mhz):
             'carrier_db': db(near['carrier'] / near['tone']), 'mirror_db': db(near['mirror'] / near['tone'])}
 
 
-def follows(path, start, sent, seconds, mhz):
-    """The error at the beginning of every second, and the rest from the first one."""
-    rate, first, errors = regs.TICKS / player.USUAL, {}, []
-    x = samples.values(samples.numbers(sent[:int(PIECE * SENT)].tobytes(), 'cs16'), SENT, player.USUAL, 0, mhz, offset=0)
-    for s in range(seconds):
-        begin = max(0., start + s - .5)
-        got = compare.fit(x, compare.cut(path, 'cs8', RATE, begin, 1.3, rate, -BESIDE * 1e6), rate, mhz, first=.8)
-        first = first or {k: v for k, v in (got or {}).items() if k != 'error_db'}
-        errors.append(got and got['error_db'])
-    return {'error_db_each_second': errors, **first}
+def follows(path, start, sent, seconds, mhz, null, how):
+    """The beginning of every second against what the player made of it. how: the play's options for its values."""
+    rate, found = regs.TICKS / player.USUAL, []
+    parts = compare.played(sent.tobytes(), 'cs16', SENT, [(int(s * rate), int(PIECE * rate)) for s in range(seconds)], .9 * 32768 / abs(sent.astype(int)).max(),
+                           mhz=mhz, **how)
+    begin, long, search = max(0., start - .5), PIECE + 1, {'first': .8}
+    for s, x in enumerate(parts):
+        got = compare.fit(x, compare.cut(path, 'cs8', RATE, begin + s, long, rate, -BESIDE * 1e6), rate, mhz, null=null, **search)
+        found.append(got or {})
+        if got:                                      # from now on it is known where to look
+            begin, long, search = begin + got['starts_at_s'] - .02, PIECE + .05, {'first': .04, 'ppm': got['ppm'], 'reach': 1.}
+    there = [f for f in found if f]
+    if not there:
+        return {'heard': False}
+    pulse = float(np.median([f['pulse_steps'] for f in there]))
+    each = 'error_db', 'equalized_error_db'
+    return {'start': 'noisy' if abs(pulse) > compare.NOISY else 'clean', **{f'{k}_each_second': [f.get(k) for f in found] for k in each},
+            **{k: v for k, v in there[0].items() if k not in each}, 'pulse_steps': round(pulse, 1)}
 
 
 def main():
@@ -113,7 +122,8 @@ def main():
     p.add_argument('--times', type=int, default=1, help='plays for each moment, and each one loads the program again')
     p.add_argument('--keep', type=Path, metavar='FOLDER', help='keep the recordings there')
     a, more = p.parse_known_args()
-    out = []
+    asked = cli.parser().parse_args(['play', '-', *more])
+    how, out = {k: getattr(asked, k) for k in ('shift', 'level', 'ppm', 'warm')}, []
     with tempfile.TemporaryDirectory() as folder:
         folder, bad = a.keep or Path(folder), 0
         folder.mkdir(parents=True, exist_ok=True)
@@ -132,7 +142,7 @@ def main():
             elif a.tone:
                 out[-1].update(tone(path, start, a.mhz), more_gain_for_the_noise_db=round(TARGET - LOUDER - out[-1]['recorded_dbfs']))
             else:
-                out[-1].update(follows(path, start, sent, a.seconds, a.mhz))
+                out[-1].update(follows(path, start, sent, a.seconds, a.mhz, complex(*got['null']), how))
             out[-1]['adapter'] = got
             print(json.dumps({k: v for k, v in out[-1].items() if k != 'adapter'}), file=sys.stderr, flush=True)
             if not a.keep:
