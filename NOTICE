@@ -1,0 +1,69 @@
+mt7921-iq-tx
+Copyright (c) 2026 the mt7921-iq-tx contributors. MIT license, see LICENSE.
+
+Every file names its own license in an SPDX-License-Identifier line. The texts are in LICENSES/. This file says where code, register values and
+knowledge that others published went into this repository.
+
+
+waybeam-sdr and mt-wifi-sdr
+---------------------------
+https://github.com/snokvist/waybeam-sdr, directory mediatek/
+Copyright (c) 2026 unstablerobotgf. Portions Copyright (c) 2026 Luigi C. (MIT). Portions Copyright (C) 2021 MediaTek Inc. (driver/)
+
+firmware/ is based on mediatek/firmware/ of this project (MIT): the start of the program, its mailbox, the timed player and the aimed download
+agent. src/mt7921tx/player.py, boot.py, chip.py and generator.py follow files of mediatek/driver/ (BSD-3-Clause-Clear). In
+src/mt7921tx/data/published_settings.txt the values marked W are from mediatek/driver/sdr_tables_mt7961.h, and those marked U from
+src/mt7921u/base.h (both BSD-3-Clause-Clear, as their first lines say). The cause of the noisy starts (docs/noisy-starts.md) was found there
+first.
+
+
+BirriaSDR, BirriaSDR-research and hydraSDR
+------------------------------------------
+https://github.com/luigifcruz/BirriaSDR, https://github.com/Tangy-Soup/BirriaSDR-research, https://github.com/mbound/hydraSDR
+Copyright (c) 2026 Luigi C. MIT license, except src/usb.c and src/chips/mt7921_boot.c: BSD-3-Clause-Clear
+
+src/mt7921tx/boot.py and chip.py follow src/chips/mt7921_boot.c (BSD-3-Clause-Clear). analog.py and settings.py follow mt7921_tune.c and
+mt7921_rf.c (MIT). The checksum of the program image in firmware/build.py and the receive part of firmware/ also come from BirriaSDR (MIT).
+integrations/birriasdr/ fetches BirriaSDR-research when it is built. Its files are not part of this repository. Its receive filter control
+follows BirriaSweep by ZeroTasteGuy (MIT).
+
+BirriaSDR retains these notices for the two files under BSD-3-Clause-Clear:
+
+    Copyright (c) 2026 Primatech Paper Co LLC d/b/a Network Weather
+    Portions Copyright (C) 2023 MediaTek Inc.
+    Portions Copyright (C) 2022 MediaTek Inc.
+    Portions Copyright (C) 2020 MediaTek Inc.
+    Portions Copyright (C) 2018 Lorenzo Bianconi <lorenzo.bianconi83@gmail.com>
+    Portions Copyright (C) 2016 Felix Fietkau <nbd@nbd.name>
+    All rights reserved.
+
+
+mt76, the Linux driver
+----------------------
+https://github.com/openwrt/mt76
+Copyright (C) 2020 MediaTek Inc., Copyright (C) 2022 MediaTek Inc. BSD-3-Clause-Clear
+
+src/mt7921tx/frames/descriptor.py and send.py follow mt76_connac_mac.c, mt7921/mcu.c and mt7921/usb.c: the layout of the descriptor, of the
+driver's commands and of a USB transfer. Many register names and addresses in src/mt7921tx/regs.py and docs/registers.md are from there, too.
+
+
+Red Hat Display and Red Hat Text
+--------------------------------
+https://github.com/RedHatOfficial/RedHatFont
+Copyright 2024 The Red Hat Project Authors. SIL Open Font License 1.1
+
+site/fonts/ has the Latin letters of both fonts, as Fontsource packages them.
+
+
+Knowledge without code
+----------------------
+docs/related-work.md names the projects, papers and published vendor sources whose findings were used, and what came from where. Register names
+that begin with CONNAC2X or SWDEF are from the vendor's published gen4m driver.
+
+
+Not included
+------------
+No vendor firmware, no disassembly of it, no calibration data and no recordings, see FIRMWARE-POLICY.md. NumPy, libusb, SoapySDR and GNU Radio
+are separate programs with their own licenses. soapy/gnuradio_qpsk.py uses GNU Radio and is under GPL-3.0-or-later.
+
+MediaTek is a trademark of MediaTek Inc., Flipper and Flipper One are trademarks of their owner. This project is not affiliated with either.

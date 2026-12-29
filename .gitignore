@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: CC0-1.0
+# SPDX-FileCopyrightText: NONE
+/firmware/toolchain/
+/firmware/build/
+/soapy/build/
+/integrations/*/build/
+/site/_build/
+__pycache__/
+*.egg-info/
+/dist/
+/build/
+/.venv/
+.ruff_cache/
+
+# Never in this repository, see FIRMWARE-POLICY.md
+*.bin
+*.elf
+*.cs8
+*.cu8
+*.cs16
+*.cf32
+*.sigmf-data
+*.frames
+*.part
+*.u32
