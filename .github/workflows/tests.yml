@@ -1,0 +1,101 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  OPENBLAS_NUM_THREADS: 1
+
+jobs:
+  style:
+    name: Style, licenses, links
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+      - run: pip install ruff==0.16.9 reuse==6.3.0
+      - run: ruff check --output-format=github .
+      - run: reuse lint
+      - run: python .github/check.py
+      - run: site/build.sh
+
+  linux:
+    name: Offline tests, Python ${{ matrix.python }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.10", "3.14"]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: ${{ matrix.python }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: firmware/toolchain
+          key: nds32-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('firmware/toolchain.sh') }}
+      - run: firmware/toolchain.sh
+      - name: Is the chip program still the one that was measured?
+        run: python firmware/build.py --check
+      - run: pip install -e .
+      - run: python -m unittest discover -s tests
+
+  macos:
+    name: Offline tests, macOS
+    if: ${{ !github.event.repository.private }}  # these minutes count tenfold in a private repository
+    runs-on: macos-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0  # v7.1.0
+        with:
+          python-version: "3.13"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: firmware/toolchain
+          key: nds32-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('firmware/toolchain.sh') }}
+      - run: firmware/toolchain.sh
+      - run: python firmware/build.py --check
+      - run: pip install -e .
+      - run: python -m unittest discover -s tests
+
+  modules:
+    name: SoapySDR module and receiver
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y libsoapysdr-dev soapysdr-tools libusb-1.0-0-dev
+      - name: SoapySDR module
+        run: |
+          cmake -S soapy -B soapy/build
+          cmake --build soapy/build
+          SOAPY_SDR_PLUGIN_PATH=soapy/build SoapySDRUtil --info | grep mt7921au
+      - name: Receiver from BirriaSDR-research
+        run: |
+          cmake -S integrations/birriasdr -B integrations/birriasdr/build
+          cmake --build integrations/birriasdr/build
+          ctest --test-dir integrations/birriasdr/build --output-on-failure

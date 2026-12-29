@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Open questions
+    url: https://github.com/Marq-Dev/mt7921-iq-tx/blob/main/docs/open-questions.md
+    about: What is not known yet, sorted by effort. Worth a look before you start something.
+  - name: Something that should not be public
+    url: https://github.com/Marq-Dev/mt7921-iq-tx/security/advisories/new
+    about: Ways to damage an adapter, a transmitter that does not stop, problems between people.

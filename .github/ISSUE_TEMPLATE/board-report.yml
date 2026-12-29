@@ -1,0 +1,89 @@
+name: Board report
+description: What this software does on your adapter or on your Flipper One. Partial reports are welcome.
+title: "Board report: "
+labels: [board report]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you. Tests 1 to 4 transmit nothing. Tests 5 to 7 belong in a cable with attenuators, see [safety](https://github.com/Marq-Dev/mt7921-iq-tx/blob/main/docs/safety.md). [Setup](https://github.com/Marq-Dev/mt7921-iq-tx/blob/main/docs/setup.md) explains the commands. Leave out what you did not try, and tell us about failures too.
+  - type: input
+    id: board
+    attributes:
+      label: Adapter or device
+      description: Maker, model, and what is printed on the board or the label. No serial number, please.
+      placeholder: EDUP EP-AX1672, board marked ...
+    validations:
+      required: true
+  - type: input
+    id: host
+    attributes:
+      label: Computer and system
+      placeholder: Raspberry Pi 5, Debian 13, Python 3.13
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version of this repository and image
+      description: "`git rev-parse --short HEAD`, and the first digits of the checksum that `firmware/build.py` prints."
+  - type: textarea
+    id: list
+    attributes:
+      label: 1. mt7921tx list
+      render: text
+  - type: textarea
+    id: check
+    attributes:
+      label: 2. mt7921tx check, after the ordinary Wi-Fi driver has run
+      description: The output contains no serial numbers and no addresses.
+      render: json
+  - type: textarea
+    id: cold
+    attributes:
+      label: 3. Cold start
+      description: "After unplugging, or a power cycle: `mt7921tx check --published`. And with your own copies: `mt7921tx check --cold copy1.json copy2.json`."
+      render: json
+  - type: textarea
+    id: held
+    attributes:
+      label: 4. mt7921tx check after a session with BirriaSDR
+      description: With and without unplugging in between. The field `paths` tells whether the receiver still holds them.
+      render: json
+  - type: textarea
+    id: wiring
+    attributes:
+      label: Wiring and receiver
+      description: Every attenuator, the receiver, its sample rate, its gain, its amplifier on or off.
+      placeholder: Port 0, 20 + 10 + 6 dB, HackRF One, 10 MS/s, LNA 16 dB, VGA 20 dB, amplifier off
+  - type: textarea
+    id: tone
+    attributes:
+      label: 5. A first tone
+      description: "`mt7921tx play tone:250000 --mhz 2437 --level -20 --transmit`. From which connector did it come, how strong, and is there a carrier beside it?"
+  - type: textarea
+    id: moment
+    attributes:
+      label: 6. Clean moments
+      description: A signal 5 MHz wide, `--moment 0` to `--moment 7`, several plays each. The error that `mt7921tx compare` gives for each.
+      placeholder: |
+        moment 0: -27.1, -26.8, -36.0 dB
+        moment 1: ...
+  - type: textarea
+    id: minute
+    attributes:
+      label: 7. A minute under load
+      description: The same for 60 s while the computer is busy. What does the result say about missed laps and late values?
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+  - type: checkboxes
+    id: rules
+    attributes:
+      label: Before you send it
+      options:
+        - label: Everything was sent into a cable, or the transmitter was off.
+          required: true
+        - label: This report contains no vendor firmware, no recordings, no serial numbers and no names of networks.
+          required: true

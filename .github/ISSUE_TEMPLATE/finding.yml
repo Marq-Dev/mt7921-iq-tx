@@ -1,0 +1,33 @@
+name: Finding or correction
+description: You know something that is not in the docs, or something in them is wrong.
+labels: [finding]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What did you find?
+      description: For a register, its address, the bits, and what you saw it do. No disassembly and no dumps of vendor firmware, please.
+    validations:
+      required: true
+  - type: dropdown
+    id: basis
+    attributes:
+      label: What is it based on?
+      options:
+        - measured
+        - read from source
+        - calculated or simulated
+        - inferred
+        - someone else's work (link it below)
+    validations:
+      required: true
+  - type: textarea
+    id: how
+    attributes:
+      label: How can someone else see the same?
+      description: Commands, links, the chip and the adapter.
+  - type: input
+    id: page
+    attributes:
+      label: Which page does it belong to?
+      placeholder: docs/registers.md
