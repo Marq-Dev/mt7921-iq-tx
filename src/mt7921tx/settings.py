@@ -4,8 +4,8 @@
 """Cold start: set the radio up without the vendor firmware.
 
 The vendor firmware leaves its settings in the analog chip, and the reset before the open program doesn't touch them. So after a
-warm start (docs/setup.md) there is nothing to do here. After plugging in they are gone, and `load` writes them back: from copies
-that were saved from the same adapter, or from the published list, which lacks a few and is untested by itself.
+warm start (docs/setup.md) there is nothing to do here. After plugging in they are gone, and `load` writes them back: from the list
+that comes with this package and is made for any adapter with this chip, or from copies that were saved from the same adapter.
 
 `load` writes volatile registers only, and from copies only values that were the same in every one. The bank that both ports share also
 has the controls of the chip's permanent memory (0x130 to 0x148, MT_ADIE_EFUSE_* in Linux). There it writes only registers that
@@ -61,23 +61,23 @@ def kept(copies):
             'analog': {(b, 4 * i): v for b in regs.BANKS for i, v in enumerate(last[b]) if (b, 4 * i) in TRIMS or all(c[b][i] == v for c in copies)}}
 
 
-def published(mhz):
-    """What other projects have published: 728 of the 774 values that played at 2.4 GHz, 732 of 779 at 5 GHz. UNTESTED without the rest."""
+def general(mhz):
+    """What `load` needs, for any adapter with this chip: 774 values at 2.4 GHz and 779 at 5 GHz, and what the other band leaves behind."""
     out = {'interface': None, 'version': VERSION, 'clocks': {}, 'converters': {}, 'analog': {}}
-    for line in resources.files(__package__).joinpath('data/published_settings.txt').read_text().splitlines():
+    for line in resources.files(__package__).joinpath('data/general_settings.txt').read_text().splitlines():
         if line and not line.startswith('#'):
             part, address, low, high, _ = line.split()
-            if (value := high if mhz > 3000 else low) != '.':
-                if part in regs.BANKS:
-                    out['analog'][part, int(address, 16)] = int(value, 16)
-                else:
-                    out[part][int(address, 16)] = int(value, 16)
+            value = int(high if mhz > 3000 else low, 16)
+            if part in regs.BANKS:
+                out['analog'][part, int(address, 16)] = value
+            else:
+                out[part][int(address, 16)] = value
     return out
 
 
 def set_up(chip):
     """Are the clocks as a vendor firmware leaves them? They are the same ones that `clocks` makes."""
-    return all(chip.read(a) == v for a, v in published(2437)['clocks'].items())
+    return all(chip.read(a) == v for a, v in general(2437)['clocks'].items() if a in CLOCKS)
 
 
 def writable(bank, address):

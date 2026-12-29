@@ -12,7 +12,7 @@ Copyright (c) 2026 unstablerobotgf. Portions Copyright (c) 2026 Luigi C. (MIT). 
 
 firmware/ is based on mediatek/firmware/ of this project (MIT): the start of the program, its mailbox, the timed player and the aimed download
 agent. src/mt7921tx/player.py, boot.py, chip.py and generator.py follow files of mediatek/driver/ (BSD-3-Clause-Clear). In
-src/mt7921tx/data/published_settings.txt the values marked W are from mediatek/driver/sdr_tables_mt7961.h, and those marked U from
+src/mt7921tx/data/general_settings.txt the values marked W are from mediatek/driver/sdr_tables_mt7961.h, and those marked U from
 src/mt7921u/base.h (both BSD-3-Clause-Clear, as their first lines say). The cause of the noisy starts (docs/noisy-starts.md) was found there
 first.
 

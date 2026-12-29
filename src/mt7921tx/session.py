@@ -17,7 +17,7 @@ class Session:
     """An adapter with the program running and tuned.
 
     wanted: None for a warm start, where the vendor firmware has set the radio up since the adapter was plugged in. Else what
-    settings.kept or settings.published give."""
+    settings.general or settings.kept give."""
     def __init__(self, image, mhz, wanted=None, port=None, real=None, log=lambda text: print(text, file=sys.stderr, flush=True)):
         self.image, self.mhz, self.wanted, self.log = image, mhz, wanted, log
         self.real, self.pace, self.port, self.changed = real or realtime.scheduler(), None, port or Port(), None

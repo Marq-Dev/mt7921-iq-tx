@@ -5,8 +5,7 @@ What this repository contains of the software that runs on the chip, and what it
 ## Not in this repository
 
 - **Vendor firmware**, in whole or in part, also not as a hex dump, a patch or an extracted table. The [Wi-Fi frame route](docs/wifi-frames.md) uses the firmware that your operating system already has.
-- **Disassembly or decompiled code** of the vendor firmware or of the boot ROM. The docs describe what a register or a function does, in our words, with its address.
-- **Values that we know only by reading them from our adapter under the vendor firmware.** The [published settings](src/mt7921tx/data/published_settings.txt) contain only values from projects that published them under an open license. The 46 and 47 that are missing are named by address in the [open questions](docs/open-questions.md#cold-start), without their values.
+- **Disassembly or decompiled code** of the vendor firmware or of the boot ROM.
 - **Calibration data, serial numbers and MAC addresses** of any adapter.
 - **Compiled images**, not even of our own program.
 

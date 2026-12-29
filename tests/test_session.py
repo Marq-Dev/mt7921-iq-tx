@@ -1,7 +1,9 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 the mt7921-iq-tx contributors
 """From opening the adapter to letting it go, with a pretended one: start, radio settings, plays, and what is left behind after a fault."""
+from collections import Counter
 from hashlib import sha256
+from importlib import resources
 import json
 import struct
 import unittest
@@ -65,17 +67,36 @@ class Start(Pretended):
                 boot.program(chip, bad)
         self.assertEqual(chip.mock_calls, [])
 
-    def test_cold_with_published_settings(self):
-        s = self.open(settings.published(2437), clocks_set=False)
-        self.assertTrue(settings.set_up(s.chip))
-        for (bank, address), value in settings.published(2437)['analog'].items():
-            if settings.writable(bank, address) and (bank, address) != ('0', 0xcf8):
-                self.assertEqual(self.port.analog[regs.BANKS[bank][0], address], value, (bank, hex(address)))
-        self.assertEqual(s.started['not_kept'], [])
+    def test_cold_with_the_general_settings(self):
+        for mhz in (2437, 5180):
+            wanted = settings.general(mhz)
+            s = self.open(wanted, mhz, clocks_set=False)
+            self.assertTrue(settings.set_up(s.chip))
+            for (bank, address), value in wanted['analog'].items():
+                if settings.writable(bank, address) and (bank, address) != ('0', 0xcb8):              # tuning changes this one
+                    self.assertEqual(self.port.analog[regs.BANKS[bank][0], address], value, (bank, hex(address)))
+            for address in settings.REST:
+                self.assertEqual(self.port.memory[address], wanted['clocks'][address])
+            self.assertEqual({a: s.chip.analog.read(a) for a in wanted['converters']}, wanted['converters'])
+            self.assertEqual(s.started['not_kept'], [])
+
+    def test_the_list_of_general_settings(self):
+        """Every value has a source, as many as its first lines and the docs say, and none of our own is a fine adjustment that differs from start to start."""
+        text = resources.files('mt7921tx').joinpath('data/general_settings.txt').read_text()
+        lines = [line.split() for line in text.splitlines() if not line.startswith('#')]
+        self.assertEqual(len({(part, address) for part, address, *_ in lines}), len(lines))
+        for n, (said, own, left) in enumerate(((728, 46, 35), (732, 47, 30))):
+            count = Counter(sources[n] for *_, sources in lines)
+            self.assertEqual((sum(count[c] for c in 'UWHC'), count['A'], count['-']), (said, own, left))
+            self.assertEqual(sum(count.values()), len(lines))
+        for part, address, *_, sources in lines:
+            if 'A' in sources and part in '01':
+                self.assertNotIn((part, int(address, 16)), settings.TRIMS)
+                self.assertTrue(settings.writable(part, int(address, 16)))
 
     def test_cold_with_another_version_of_the_analog_chip(self):
         with mock.patch.object(settings, 'VERSION', 0x79728a20):
-            wanted = settings.published(2437)
+            wanted = settings.general(2437)
         with self.assertRaisesRegex(RuntimeError, '0x79728a20 of the analog chip, and this one has 0x79728a10'):
             self.open(wanted, clocks_set=False)
         self.assertEqual(self.port.memory[0x70005000], fake.FRESH[0x70005000])          # nothing was set yet
@@ -109,7 +130,7 @@ class Start(Pretended):
         for address in range(0x130, 0x14c, 4):
             self.assertFalse(settings.writable('top', address))
         for mhz in (2437, 5180):
-            self.assertFalse([a for b, a in settings.published(mhz)['analog'] if b == 'top' and 0x130 <= a < 0x14c])
+            self.assertFalse([a for b, a in settings.general(mhz)['analog'] if b == 'top' and 0x130 <= a < 0x14c])
 
     def test_the_synthesizer(self):
         """The words that the vendor firmware writes for these (docs/registers.md)."""

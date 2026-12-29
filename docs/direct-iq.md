@@ -134,5 +134,5 @@ If data comes too late, the host sends silence for as many laps and counts them.
 - One signal, at most about 5.4 MHz wide, on port 0. Direct samples on port 1 are untested here.
 - The signal's copies at multiples of the value rate go out as well: −14 to −19 dB for the first one. Over a cable they do no harm. An antenna needs a filter.
 - A 5 MHz wide test signal has an error of about −19 dB at 6.0 million values per second and −26 to −28 dB at 5.33 million with a clean start. That is a lab transmitter, not a clean one.
-- The settings of the analog chip come from the vendor firmware of an earlier start, from a saved copy or, untested, from a published list. Which of them are needed is not known. See [setup](setup.md#cold-start).
+- The settings of the analog chip come from the vendor firmware of an earlier start or, for a [cold start](setup.md#cold-start), from a list. Which of them are needed is not known.
 - A play is limited to 63.9 s. More was not tried.

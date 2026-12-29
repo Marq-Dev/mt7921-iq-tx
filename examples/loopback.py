@@ -6,7 +6,7 @@
     python3 examples/loopback.py --gain 16 24 --transmit
     python3 examples/loopback.py --gain 16 24 --moment 0 1 2 3 4 5 6 7 --times 3 --transmit      # which moment is clean?
 
-Only over a cable with attenuators (docs/safety.md). All other options are those of `mt7921tx play`, such as --power, --cold or --published. Without
+Only over a cable with attenuators (docs/safety.md). All other options are those of `mt7921tx play`, such as --power or --cold. Without
 --transmit everything happens except that the generator stays off. The HackRF only receives. Its recordings are deleted unless --keep says where to
 put them, because they can hold other people's traffic."""
 from argparse import ArgumentParser, RawDescriptionHelpFormatter

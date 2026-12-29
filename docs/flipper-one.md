@@ -26,8 +26,8 @@ The second adapter model that we started the program on has the same USB layout 
 **Power cycling clears the analog chip.** `mt7921-sdr-hold` switches the module off and on without its drivers. After that the radio settings of the vendor firmware are gone. That is a [cold start](setup.md#cold-start), and it needs settings from somewhere. There are three ways:
 
 1. Take the chip warm. Wi-Fi is running, the driver lets go, and the open program starts without a power cycle in between. This is what `mt7921tx` does when it is started on a device with working Wi-Fi.
-2. Save the settings once with `mt7921tx save`, then start cold with these copies.
-3. Start cold with `--published`, a [list](../src/mt7921tx/data/published_settings.txt) of what other projects have published. It has 94 % of the values that we used and is untested for transmitting. Waybeam-sdr receives with most of the same values on a freshly plugged-in MT7921AU.
+2. Start cold with `--cold`, with the [settings](../src/mt7921tx/data/general_settings.txt) that come with this repository. They are meant for any adapter with this chip and have transmitted on ours. Waybeam-sdr receives with most of the same values on a freshly plugged-in MT7921AU.
+3. Save the settings twice with `mt7921tx save` while Wi-Fi works, then start cold with these [copies](setup.md#cold-start).
 
 The power switch is also an advantage. A receiver leaves the radio paths [held](receive-and-transmit.md#held-paths), and nothing we know clears that except loss of power. On an adapter somebody has to pull the plug. On a Flipper One it is one line in a script.
 
@@ -39,7 +39,7 @@ In this order. The first four transmit nothing.
 |---|---|---|
 | 1 | `mt7921tx list` | The interface is found. Opens nothing |
 | 2 | `mt7921tx check` with Wi-Fi running before | The open program starts, chip and analog version, whether the clocks are as expected, whether the RK3576 feeds the player in time |
-| 3 | `mt7921tx save` twice, power cycle, `mt7921tx check --cold`, and once `check --published` | Cold start on this module |
+| 3 | Power cycle, then `mt7921tx check --cold`. If that does not work, `mt7921tx save` twice, power cycle and `check --copies` | Cold start on this module |
 | 4 | `check` again after a session with BirriaSDR, with and without a power cycle | Whether the paths are held as on our adapter, and whether `rfkill` clears it |
 | 5 | Cable instead of antennas: `play tone:250000 --level -20 --transmit` | Which connector is port 0, and how strong it is |
 | 6 | A signal 5 MHz wide with `--moment 0` to `--moment 7`, several times each | Which moment is [clean](noisy-starts.md) on this board |

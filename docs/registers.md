@@ -149,7 +149,7 @@ The MT7972 sits behind an SPI bridge. A 32-bit register is read or written in th
 | `0xd74` | range chosen. `0xfffff400` and `0x00000400` are the ends: no range fits | S |
 | `0xd78` `[2:0]` | result, copied to `0xc0c` `[24:22]` | S |
 
-What the other settings do, some 700 registers per band that the vendor firmware writes, is unknown. We know which ones matter only as a group, see [setup](setup.md#cold-start).
+What the other settings do, more than 700 per band, is mostly unknown. The [list for cold starts](../src/mt7921tx/data/general_settings.txt) has their values and where each comes from. It also has 15 clock registers from `0x70000100` on and 11 of the converters from `0x7c003004` on. We know that all of them together are enough, and [which ones matter](open-questions.md#cold-start) is open.
 
 ## Unknown
 

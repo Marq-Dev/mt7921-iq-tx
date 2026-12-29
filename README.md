@@ -54,13 +54,15 @@ Everything up to the last line works without a radio or leaves the transmitter o
 ```sh
 git clone https://github.com/Marq-Dev/mt7921-iq-tx && cd mt7921-iq-tx
 python3 -m venv .venv && . .venv/bin/activate && pip install -e .
-python -m unittest discover -s tests                          # needs no adapter
-firmware/toolchain.sh && firmware/build.py --check            # builds the chip program
-mt7921tx check                                                # starts it, generator off
-mt7921tx play tone:250000 --mhz 2437 --level -20 --transmit   # sends, over a cable
+python -m unittest discover -s tests                       # needs no adapter
+firmware/toolchain.sh && firmware/build.py --check         # builds the chip program
+mt7921tx check --cold                                      # starts it, generator off
+mt7921tx play tone:250000 --level -20 --cold --transmit    # sends, over a cable
 ```
 
 GNU Radio and other programs that speak SoapySDR can send through [`soapy/`](soapy).
+
+The option `--cold` is for an adapter that was just plugged in. Leave it out if the ordinary Wi-Fi driver has run since then.
 
 ## What is where
 

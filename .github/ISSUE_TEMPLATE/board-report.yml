@@ -42,7 +42,7 @@ body:
     id: cold
     attributes:
       label: 3. Cold start
-      description: "After unplugging, or a power cycle: `mt7921tx check --published`. And with your own copies: `mt7921tx check --cold copy1.json copy2.json`."
+      description: "After unplugging, or a power cycle: `mt7921tx check --cold`. If that does not work, also with your own copies: `mt7921tx check --copies copy1.json copy2.json`."
       render: json
   - type: textarea
     id: held

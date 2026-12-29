@@ -23,10 +23,10 @@ Our own measurements began on December 25, 2026, after all of these. Neither the
 
 | From | What | Where it is here |
 |---|---|---|
-| waybeam-sdr | Start of the chip program, mailbox, timed player, aimed download agent. The order of the steps on the host. The pulse that ends the weak carrier. Settings of the analog chip from two other devices | [`firmware/`](../firmware), [`player.py`](../src/mt7921tx/player.py), [`generator.py`](../src/mt7921tx/generator.py), the values marked W and U in the [published settings](../src/mt7921tx/data/published_settings.txt) |
+| waybeam-sdr | Start of the chip program, mailbox, timed player, aimed download agent. The order of the steps on the host. The pulse that ends the weak carrier. Settings of the analog chip from two other devices | [`firmware/`](../firmware), [`player.py`](../src/mt7921tx/player.py), [`generator.py`](../src/mt7921tx/generator.py), the values marked W and U in the [list for cold starts](../src/mt7921tx/data/general_settings.txt) |
 | BirriaSDR | Loading a program through the boot ROM, the bridge to the analog chip, the synthesizer sequence, the capture | [`boot.py`](../src/mt7921tx/boot.py), [`analog.py`](../src/mt7921tx/analog.py), [registers](registers.md) |
 | BirriaSDR-research | The receive program and its host side, without which one adapter could not do both | [`firmware/include/receive.inc`](../firmware/include/receive.inc), [`integrations/birriasdr`](../integrations/birriasdr) |
-| hydraSDR | The start of the clocks, more settings, and proof that this was worth trying | [`settings.py`](../src/mt7921tx/settings.py), the values marked H and C in the published settings |
+| hydraSDR | The start of the clocks, more settings, and proof that this was worth trying | [`settings.py`](../src/mt7921tx/settings.py), the values marked H and C in the [list for cold starts](../src/mt7921tx/data/general_settings.txt) |
 | mt76, the Linux driver | USB requests, commands and descriptors of the vendor firmware | [`send.py`](../src/mt7921tx/frames/send.py), [`descriptor.py`](../src/mt7921tx/frames/descriptor.py) |
 | gen4m, the vendor's Android driver | Names of registers and fields | [registers](registers.md) |
 | w1700k-sdr, both versions | What the state word of a radio path means. The bit that lets the chip fetch the next frame early | [Held paths](receive-and-transmit.md#held-paths), [joined frames](wifi-frames.md#joining-frames-without-a-partner) |

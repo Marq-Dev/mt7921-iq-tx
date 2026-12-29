@@ -44,13 +44,10 @@ def image_of(a):
 
 
 def session(a):
-    if a.cold:
-        wanted = settings.kept([json.loads(p.expanduser().read_text()) for p in a.cold])
-    elif a.published:
-        say('--published is untested: about 50 of the radio settings are not known from published sources (docs/open-questions.md).')
-        wanted = settings.published(a.mhz)
+    if a.copies:
+        wanted = settings.kept([json.loads(p.expanduser().read_text()) for p in a.copies])
     else:
-        wanted = None
+        wanted = settings.general(a.mhz) if a.cold else None
     return Session(image_of(a), a.mhz, wanted, port=usb.Port(where=a.adapter), log=say)
 
 
@@ -88,13 +85,13 @@ def check(a):
 
 def save(a):
     """Saves the radio settings that the vendor firmware has left in this adapter, for cold starts. Changes nothing in it."""
-    if a.file.exists() or a.cold or a.published:
-        raise SystemExit('Name a new file, and start the vendor firmware before this: --cold and --published do not go with it')
+    if a.file.exists() or a.cold or a.copies:
+        raise SystemExit('Name a new file, and start the vendor firmware before this: --cold and --copies do not go with it')
     with session(a) as s:
         if not settings.set_up(s.chip):
             raise SystemExit('The vendor firmware has not set the radio up since the adapter was plugged in. There is nothing to save')
         a.file.write_text(json.dumps(settings.snapshot(s.chip)))
-    say(f'{a.file} is saved. A cold start needs at least two copies, each after another start of the vendor firmware.')
+    say(f'{a.file} is saved. A cold start with --copies needs at least two, each after another start of the vendor firmware.')
 
 
 def _live(a, s, source, kind, rate, seconds, shift, level, gain):
@@ -208,8 +205,8 @@ def parser():
             c.add_argument('--mhz', type=int, default=2437, choices=regs.FREQUENCIES, metavar='MHZ',
                            help='any whole one from 2403 to 2481, or 5180, 5240, 5745, 5785, 5825 (default 2437)')
             how = c.add_mutually_exclusive_group()
-            how.add_argument('--cold', type=Path, nargs='+', metavar='COPY', help='start without the vendor firmware, with settings from `mt7921tx save`')
-            how.add_argument('--published', action='store_true', help='start without the vendor firmware, with published settings only. Untested')
+            how.add_argument('--cold', action='store_true', help='start without the vendor firmware, with the radio settings that come with this package')
+            how.add_argument('--copies', type=Path, nargs='+', metavar='COPY', help='the same with settings of this adapter, from `mt7921tx save`')
         return c
 
     def sending(c, samples_=True):

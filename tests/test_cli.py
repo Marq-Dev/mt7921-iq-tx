@@ -93,10 +93,10 @@ class Radio(Commands):
             self.run_('save', self.folder / name)
         self.assertIn('Name a new file', self.run_('save', self.folder / 'a', code=1)[1])
         self.how = {'clocks_set': False}
-        got, _ = self.run_('check', '--cold', self.folder / 'a', self.folder / 'b')
-        self.assertEqual((got['start'], got['clocks_as_expected']), ('cold', True))
-        _, said = self.run_('check', '--published')
-        self.assertIn('untested', said)
+        for how in (['--copies', self.folder / 'a', self.folder / 'b'], ['--cold']):
+            got, _ = self.run_('check', *how)
+            self.assertEqual((got['start'], got['clocks_as_expected']), ('cold', True))
+        self.assertIn('Name a new file', self.run_('save', self.folder / 'c', '--cold', code=1)[1])
         self.assertIn('nothing to save', self.run_('save', self.folder / 'c', code=1)[1])
 
     def test_a_fault_is_said_and_is_the_exit_code(self):

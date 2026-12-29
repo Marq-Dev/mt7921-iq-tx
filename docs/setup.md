@@ -68,27 +68,30 @@ In the lab, step 1 and 2 happened in a virtual machine and step 3 on a Mac. On o
 
 ## Cold start
 
-Without the vendor firmware, for example on a Mac, the settings have to come from somewhere else.
+Without the vendor firmware, for example on a Mac, the settings have to come from somewhere else. These two ways start an adapter that was just plugged in:
 
-| Way | Settings | Status |
+| Option | Settings | Status |
 |---|---|---|
-| `--cold COPY COPY` | saved from the same adapter with `mt7921tx save` after a warm start | Measured with the lab's version: 11 of 11 plays, as clean as a warm start |
-| `--published` | from the [list in this repository](../src/mt7921tx/data/published_settings.txt), all from sources that other projects have published | Untested by itself |
+| `--cold` | the [list in this repository](../src/mt7921tx/data/general_settings.txt), for any adapter with this chip | Measured with the lab's version on one adapter: 4 of 4 plays at 2416 and 5180 MHz, as strong and as clean as with its own settings. Later whole minutes, too |
+| `--copies COPY COPY` | saved from the same adapter with `mt7921tx save` after a warm start | Measured with the lab's version: 11 of 11 plays, as clean as a warm start |
 
-The option `--cold` needs at least two copies, each after another start of the vendor firmware, because the difference between them tells settings from status values:
+So the shortest way from a new adapter to a running program is `mt7921tx check --cold`.
+
+**The list** has 774 values for 2.4 GHz and 779 for 5 GHz, each with its source. Other projects have published 728 and 732 of them. More than half are from waybeam-sdr, which starts a freshly plugged-in MT7921AU with them for receiving. We read the other 46 and 47 from our own adapter while the vendor firmware ran on it, and they were the same at every start. Everything that could be the calibration of one adapter is left out. Nobody has tried the list on a second adapter yet, and which of its values are needed is an [open question](open-questions.md#cold-start).
+
+**Copies** are the way if the list does not work on your adapter. There have to be at least two, each after another start of the vendor firmware, because the difference between them tells settings from status values:
 
 ```sh
 mt7921tx save copy1.json       # after a warm start
 # unplug, plug in, let the driver start the firmware again
 mt7921tx save copy2.json
 # from now on, on any computer:
-mt7921tx check --cold copy1.json copy2.json
+mt7921tx check --copies copy1.json copy2.json
 ```
 
-- One pair of copies from 2.4 GHz serves the whole band (measured from 2403 to 2481 MHz). At 5 GHz we used copies from the same frequency.
-- The settings are less individual than they look. With another adapter's published values written over ours, and with everything left out that could be a calibration, the plays were as clean and as strong: 4 of 4 plays each.
-- The published list has 728 of the 774 values that played at 2.4 GHz, and 732 of 779 at 5 GHz. More than half are from waybeam-sdr, which starts a freshly plugged-in MT7921AU with them for receiving. We know the other 46 and 47 only from our own adapter under the vendor firmware, so they are [not included](../FIRMWARE-POLICY.md). Whether they are needed for transmitting is an [open question](open-questions.md#cold-start), and a quick one to answer.
-- Both ways refuse an analog chip of another version than the one the values are from.
+One pair of copies from 2.4 GHz serves the whole band (measured from 2403 to 2481 MHz). At 5 GHz we used copies from the same frequency.
+
+Both ways refuse an analog chip of another version than the one the values are from.
 
 ## First contact
 

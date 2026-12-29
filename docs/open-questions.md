@@ -6,7 +6,7 @@ What we do not know, sorted by what it takes to find out. If you want to work on
 
 | Question | Needs | Effort |
 |---|---|---|
-| [Does it start from published settings alone?](#cold-start) | adapter, silent, then a receiver | an evening |
+| [Does a cold start work on your adapter?](#cold-start) | adapter, silent, then a receiver | an evening |
 | [Which moment is clean on your board?](#clean-starts-on-other-boards) | adapter and receiver | an evening |
 | [Does a warm start work on plain Linux?](#warm-start-on-plain-linux) | adapter, silent | an evening |
 | [Port 1, other frequencies, 5 GHz](#more-of-the-same-radio) | adapter and receiver | an evening each |
@@ -20,24 +20,16 @@ What we do not know, sorted by what it takes to find out. If you want to work on
 
 ### Cold start
 
-A freshly plugged-in adapter needs several hundred settings of its analog chip. All but 46 of the 774 values that worked for us at 2.4 GHz are [published](../src/mt7921tx/data/published_settings.txt), and all but 47 of 779 at 5 GHz. Nobody has tried whether they are enough for transmitting.
+A freshly plugged-in adapter needs several hundred settings of its analog chip. With the [list in this repository](../src/mt7921tx/data/general_settings.txt) ours transmits without the vendor firmware. Does yours?
 
 ```sh
-mt7921tx check --published                                     # right after plugging in, silent
-mt7921tx play tone:250000 --level -20 --published --transmit   # over the cable
+mt7921tx check --cold                                     # right after plugging in, silent
+mt7921tx play tone:250000 --level -20 --cold --transmit   # over the cable
 ```
 
-If a tone comes out as strong and as clean as after a warm start, the vendor firmware is no longer needed at all. If not, the next question is which of the missing registers makes the difference:
+If a tone comes out as strong and as clean as after a warm start, the list is good for this chip and not only for our adapter. Two or three reports from other boards would settle that.
 
-| Part | Registers without a published value |
-|---|---|
-| Clocks | `0x70003010`, `0x70003100`, `0x70004020`, `0x70004030`, `0x70005050` |
-| Converters | `0x7c003004`, `0x7c003048`, `0x7c003050`, `0x7c00305c`, `0x7c00306c`, `0x7c003070`, `0x7c003088`, `0x7c00308c`, `0x7c003108`, `0x7c003110`, `0x7c00311c` |
-| Both ports | `0x16c`, `0x18c`, `0x1f0`, `0x21c`, `0x254`, `0xb00`, `0xb04`, `0xbc8`, `0xbd8`, `0xbec`, `0xd7c`, at 2.4 GHz also `0xbd4`, at 5 GHz also `0xbe0` and `0xfa0` |
-| Port 0 | `0xbb0`, `0xbb4`, `0xbbc` |
-| Port 1 | `0xcc4`, `0xd20`, at 2.4 GHz also `0x190` |
-
-The command `mt7921tx save` shows what these registers hold in your own adapter after a warm start.
+The second question is which of the values matter. The list has 774 of them for 2.4 GHz, and nobody has explained what most of them do. The 46 that no other project has published (marked `A`) are the first to leave out, then everything that belongs to the receive path. Each group that turns out to be unnecessary makes the list shorter and says something about its registers.
 
 ### Clean starts on other boards
 
