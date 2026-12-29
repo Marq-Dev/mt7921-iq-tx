@@ -20,17 +20,17 @@ From an adapter in a drawer to a test tone on a receiver. Read [safety](safety.m
 ```sh
 git clone https://github.com/Marq-Dev/mt7921-iq-tx
 cd mt7921-iq-tx
-sudo apt install libusb-1.0-0 build-essential curl xz-utils    # Debian and Ubuntu. On macOS: brew install libusb
+sudo apt install libusb-1.0-0 build-essential curl xz-utils   # macOS: brew install libusb
 python3 -m venv .venv && . .venv/bin/activate
 pip install -e .
-python -m unittest discover -s tests                           # needs no adapter
+python -m unittest discover -s tests                          # needs no adapter
 ```
 
 Then build the program for the chip. There is no binary in this repository, for the reasons in the [firmware policy](../FIRMWARE-POLICY.md).
 
 ```sh
-firmware/toolchain.sh          # once: builds the NDS32 assembler and linker from GNU binutils, a few minutes
-firmware/build.py --check      # writes firmware/build/iqtx.bin and compares it with the image that was measured
+firmware/toolchain.sh       # once, a few minutes: assembler and linker for NDS32
+firmware/build.py --check   # builds iqtx.bin and compares it with the measured image
 ```
 
 The option `--check` fails unless the result is byte for byte an image from [`images.json`](../firmware/images.json). The program's timing depends on its layout, so another assembler version can give another result on the air.
@@ -93,8 +93,8 @@ mt7921tx check --cold copy1.json copy2.json
 ## First contact
 
 ```sh
-mt7921tx list                  # opens nothing
-mt7921tx check                 # loads the program, tunes, plays one second with the generator off
+mt7921tx list    # opens nothing
+mt7921tx check   # loads the program, tunes, plays one second with the generator off
 ```
 
 The command `check` never transmits. Its output has the chip's version, the state of the radio paths, the gain index, and the timing of the practice play. In `practice` look for `"fault": null` and few late values.
@@ -110,8 +110,8 @@ mt7921tx play tone:250000 --mhz 2437 --level -20 --transmit
 That is a tone at 2437.25 MHz for 5 s, 20 dB below full strength. Without `--transmit` everything happens except that the generator stays off. When the tone is where you expect it, go to `--level 0` and to your own signal:
 
 ```sh
-mt7921tx play signal.cf32 --rate 2e6 --transmit                        # a file: cf32, cs16, cs8 or wav
-some_program | mt7921tx play - --kind cf32 --rate 2e6 --transmit       # a live stream
+mt7921tx play signal.cf32 --rate 2e6 --transmit                    # a file: cf32, cs16, cs8 or wav
+some_program | mt7921tx play - --kind cf32 --rate 2e6 --transmit   # a live stream
 mt7921tx compare signal.cf32 recording.cs8 --rate 2e6 --recorded-rate 10e6 --recorded-mhz 2434
 ```
 

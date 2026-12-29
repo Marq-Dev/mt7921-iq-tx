@@ -5,11 +5,11 @@ Makes the adapter a transmitter for GNU Radio and every other program that speak
 ## Build
 
 ```sh
-sudo apt install cmake g++ libsoapysdr-dev soapysdr-tools        # Debian and Ubuntu. On macOS: brew install cmake soapysdr
+sudo apt install cmake g++ libsoapysdr-dev soapysdr-tools   # macOS: brew install cmake soapysdr
 cmake -S soapy -B soapy/build
 cmake --build soapy/build
 sudo cmake --install soapy/build
-SoapySDRUtil --info                                              # lists the module mt7921au
+SoapySDRUtil --info                                         # lists the module mt7921au
 ```
 
 Without installing it: `export SOAPY_SDR_PLUGIN_PATH=soapy/build`.

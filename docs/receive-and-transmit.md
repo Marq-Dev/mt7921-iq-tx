@@ -19,8 +19,10 @@ In the last column 24 of 24 plays were clean, 18 with a second radio picking the
 The short way saves USB requests. The first reception sets up the whole radio in 2,512 requests and notes the 40 analog registers that sending changes, plus six that hold the state of the paths. Every later change writes only these and tunes, 700 requests in all. Most of the remaining time is spent opening and closing the USB device, since two programs on the host share it.
 
 ```sh
-cmake -S integrations/birriasdr -B integrations/birriasdr/build && cmake --build integrations/birriasdr/build
-mt7921tx turns signal.cf32 received --rate 2e6 --rounds 3 --receiver integrations/birriasdr/build/iqtx_receive --transmit
+cmake -S integrations/birriasdr -B integrations/birriasdr/build
+cmake --build integrations/birriasdr/build
+mt7921tx turns signal.cf32 received --rate 2e6 --rounds 3 --transmit \
+    --receiver integrations/birriasdr/build/iqtx_receive
 ```
 
 [`integrations/birriasdr`](../integrations/birriasdr) builds the receiver from BirriaSDR-research's own files. The Linux driver must not be loaded, because it would grab the adapter between the two programs.

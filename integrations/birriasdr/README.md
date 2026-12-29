@@ -19,7 +19,8 @@ It needs libusb and a C compiler. The tests need no adapter.
 The command `mt7921tx turns` runs it for you, between two transmissions:
 
 ```sh
-mt7921tx turns signal.cf32 received --rate 2e6 --rounds 3 --receiver integrations/birriasdr/build/iqtx_receive --transmit
+mt7921tx turns signal.cf32 received --rate 2e6 --rounds 3 --transmit \
+    --receiver integrations/birriasdr/build/iqtx_receive
 ```
 
 By itself it takes the same options as BirriaSDR's `birria_rx`. It starts, says `ready`, and opens the adapter only when it reads a line from its input. That saves time, since only one of two programs can hold the adapter.

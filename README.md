@@ -54,10 +54,10 @@ Everything up to the last line works without a radio or leaves the transmitter o
 ```sh
 git clone https://github.com/Marq-Dev/mt7921-iq-tx && cd mt7921-iq-tx
 python3 -m venv .venv && . .venv/bin/activate && pip install -e .
-python -m unittest discover -s tests                                  # needs no adapter
-firmware/toolchain.sh && firmware/build.py --check                    # builds the chip program, compares its checksum
-mt7921tx check                                                        # starts it, generator off
-mt7921tx play tone:250000 --mhz 2437 --level -20 --transmit           # sends. Over a cable with attenuators
+python -m unittest discover -s tests                          # needs no adapter
+firmware/toolchain.sh && firmware/build.py --check            # builds the chip program
+mt7921tx check                                                # starts it, generator off
+mt7921tx play tone:250000 --mhz 2437 --level -20 --transmit   # sends, over a cable
 ```
 
 GNU Radio and other programs that speak SoapySDR can send through [`soapy/`](soapy).

@@ -27,9 +27,13 @@ These hold for [`mt7921tx.frames`](../src/mt7921tx/frames), which makes 20 MHz f
 | Error | −14 to −21 dB over a cable. The more the bands fill the channel, the larger. For one signal across the whole channel see [below](#one-signal-across-the-whole-channel) |
 
 ```sh
-python3 -m mt7921tx.frames make signal.cf32 signal.frames --rate 20e6 --bands=-5.4:1,2.7:1    # calculated, no adapter
-python3 -m mt7921tx.frames ask                                                                # channel and power table
-python3 -m mt7921tx.frames send signal.frames --channel 4                                     # checks everything, sends nothing
+# Calculated, needs no adapter
+python3 -m mt7921tx.frames make signal.cf32 signal.frames --rate 20e6 --bands=-5.4:1,2.7:1
+# Channel and power table
+python3 -m mt7921tx.frames ask
+# Checks everything, sends nothing
+python3 -m mt7921tx.frames send signal.frames --channel 4
+# Sends
 python3 -m mt7921tx.frames send signal.frames --channel 4 --transmit
 ```
 

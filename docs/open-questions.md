@@ -23,8 +23,8 @@ What we do not know, sorted by what it takes to find out. If you want to work on
 A freshly plugged-in adapter needs several hundred settings of its analog chip. All but 46 of the 774 values that worked for us at 2.4 GHz are [published](../src/mt7921tx/data/published_settings.txt), and all but 47 of 779 at 5 GHz. Nobody has tried whether they are enough for transmitting.
 
 ```sh
-mt7921tx check --published                                        # right after plugging in, silent
-mt7921tx play tone:250000 --level -20 --published --transmit      # over the cable
+mt7921tx check --published                                     # right after plugging in, silent
+mt7921tx play tone:250000 --level -20 --published --transmit   # over the cable
 ```
 
 If a tone comes out as strong and as clean as after a warm start, the vendor firmware is no longer needed at all. If not, the next question is which of the missing registers makes the difference:

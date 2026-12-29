@@ -17,8 +17,8 @@ No command switches the transmitter on by itself, the host sets it up first. Whe
 ## Build
 
 ```sh
-firmware/toolchain.sh          # once, a few minutes: GNU binutils 2.44 for NDS32 into firmware/toolchain/
-firmware/build.py --check      # firmware/build/iqtx.bin, and is it an image that has run on hardware?
+firmware/toolchain.sh       # once, a few minutes: GNU binutils 2.44 for NDS32
+firmware/build.py --check   # firmware/build/iqtx.bin, and has this image run on hardware?
 ```
 
 The option `--check` compares the SHA-256 with [`images.json`](images.json), which lists every image that our results were measured with. The current one is `e7f1e85e…`, 27,504 bytes. There is [no binary here](../FIRMWARE-POLICY.md).
@@ -56,7 +56,7 @@ Two tables on the host belong to this image: [`player_timing.txt`](../src/mt7921
 ## Emulator
 
 ```sh
-firmware/emulator.py --laps 9.25 --period 6144      # period in 1/256 of a CPU cycle, 6144 is 24 cycles
+firmware/emulator.py --laps 9.25 --period 6144   # in 1/256 CPU cycles, so one value every 24
 ```
 
 It runs the real image and the real [`player.py`](../src/mt7921tx/player.py), counts cycles with what we measured about the bus, the copy engine and the download agent, and reports values that are wrong, missing or late. The [tests](../tests/test_firmware.py) use it.
