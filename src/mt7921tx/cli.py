@@ -186,15 +186,13 @@ def compare_(a):
     size, new = 2 * np.dtype(samples.KINDS[kind]).itemsize, regs.TICKS / player.USUAL
     sent = samples.numbers(path.read_bytes()[:int(a.seconds * rate) * size], kind)
     path, kind, rate_, middle = samples.about(a.recording.expanduser(), a.recorded_rate, a.recorded_kind)
-    got = samples.numbers(path.read_bytes()[:int((a.seconds + 2) * rate_) * 2 * np.dtype(samples.KINDS[kind]).itemsize], kind)
     middle = a.recorded_mhz * 1e6 if a.recorded_mhz else middle or a.mhz * 1e6
-    got = samples.resample(got - got.mean(), rate_, new)
-    if middle != a.mhz * 1e6:
-        got = samples.turn(got, middle - a.mhz * 1e6, new)
+    start = max(0., compare.begins(path, kind, rate_) - compare.BEFORE)
+    got = compare.cut(path, kind, rate_, start, a.seconds + 2, new, middle - a.mhz * 1e6)
     out = compare.fit(samples.values(sent, rate, player.USUAL, a.shift, a.mhz, offset=0), got, new, a.mhz)
     if not out:
         raise SystemExit('The signal is not in the recording')
-    tell(out)
+    tell({**out, 'starts_at_s': round(start + out['starts_at_s'], 4)})
 
 
 def parser():

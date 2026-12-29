@@ -6,9 +6,32 @@ The adapter's carrier and its sample clock come from one crystal, so one error i
 as the signal, its mirror image, the leaking carrier and the receiver's own steady offset, plus the rest. The rest is the error, noise included."""
 import numpy as np
 
-from .samples import resample, turn
+from .samples import KINDS, numbers, resample, turn
 
 REACH = 25.                                          # ppm that the two crystals may be apart
+STEP, CALM = 1e-3, 100                               # seconds, and so many of them together, to find where a recording gets louder
+BEFORE = .6                                          # seconds that `fit` gets from before that
+
+
+def begins(path, kind, rate):
+    """The second at which a recording gets louder and stays so for a while. 0 if it doesn't."""
+    raw, n = np.memmap(path, KINDS[kind], 'r'), 2 * max(1, round(rate * STEP))
+    raw = raw[:len(raw) // n * n]
+    loud = [raw[a:a + 256 * n].reshape(-1, n // 2, 2).astype(np.float32).var(1).sum(1) for a in range(0, len(raw), 256 * n)]
+    if len(raw) < 2 * CALM * n:
+        return 0.
+    calm = np.median(np.lib.stride_tricks.sliding_window_view(np.concatenate(loud), CALM), 1)       # single bursts don't count
+    low, high = calm.min(), calm.max()
+    return (int(np.argmax(calm > np.sqrt(low * high))) + CALM // 2) * STEP if high > 2 * low else 0.
+
+
+def cut(path, kind, rate, start, seconds, new, hz=0.):
+    """A part of a recording without its steady offset, moved by `hz` and then at the rate `new`."""
+    size = np.dtype(KINDS[kind]).itemsize
+    raw = np.fromfile(path, KINDS[kind], 2 * int(seconds * rate), offset=2 * int(start * rate) * size)
+    got = numbers(raw[:len(raw) // 2 * 2].tobytes(), kind)
+    got -= got.mean()
+    return resample(turn(got, hz, rate) if hz else got, rate, new)       # in this order, as `new` can be too low for where it was
 
 
 def _part(u, a, block, delay):
@@ -173,17 +196,21 @@ def fit(sent, got, rate, mhz=2437, reach=REACH, first=1.5, ppm=0.):
             'ppm': round(float(-hz / mhz), 2), 'starts_at_s': round(float(start), 4), 'compared_s': round(len(rows) * block / rate, 3)}
 
 
-def on_air(sent, rate, out=8e6, mhz=2437, ppm=0., start=.42, carrier_db=0., mirror_db=-30., noise_db=-25., seed=1, fine=8):
+def on_air(sent, rate, out=8e6, mhz=2437, ppm=0., start=.42, carrier_db=0., mirror_db=-30., noise_db=-25., seed=1, fine=4):
     """What a receiver would record: every value held, the crystal's error on both clocks, carrier, mirror image, noise.
 
     Calculated `fine` times finer and filtered, as a receiver does before it samples. For short pieces."""
     rng, n = np.random.default_rng(seed), int(out * (len(sent) / rate + .02))
     strength = np.sqrt(np.mean(abs(sent) ** 2))
     t = np.arange(n * fine) / (out * fine) - .01
-    index = np.floor(t * (1 - ppm * 1e-6) * rate).astype(int)
+    step = rate / (out * fine)
+    now = t * (1 - ppm * 1e-6) * rate - step / 2
+    index = np.floor(now).astype(int)
     on = (index >= 0) & (index < len(sent))
-    x = np.where(on, sent[np.clip(index, 0, len(sent) - 1)] / strength, 0).astype(np.complex64)
-    x = resample(x, out * fine, out)
+    held = np.concatenate((sent / strength, np.zeros(2))).astype(np.complex64)      # the last two stand for the time before and after
+    later = np.clip((now + step - index - 1) / step, 0, 1)       # the share of the next value in this step
+    x = held[np.where(on, index, -1)] * (1 - later) + held[np.where((index >= -1) & (index < len(sent)), index + 1, -1)] * later
+    x = resample(x.astype(np.complex64), out * fine, out)
     on = on[::fine]
     x = (x + 10 ** (mirror_db / 20) * np.conj(x) + 10 ** (carrier_db / 20) * on) * np.exp(-2j * np.pi * ((mhz * ppm * t[::fine]) % 1))
     x = np.concatenate((np.zeros(round((start - .01) * out)), x))

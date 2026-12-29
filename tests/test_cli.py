@@ -195,6 +195,20 @@ class Recordings(Commands):
         self.assertIn('not in the recording', self.run_('compare', self.folder / 'other.cf32', self.folder / 'got.cs8', *how, code=1)[1])
         self.assertEqual(self.ports, [])
 
+    def test_a_recording_that_began_long_before(self):
+        """The receiver 3 MHz lower, as in docs/setup.md. The signal is then beside the band that the comparison looks at, before it is moved there."""
+        rng, n = np.random.default_rng(3), 60_000
+        x = np.fft.ifft(np.fft.fft(rng.normal(size=(n, 2)) @ [1, 1j]) * (abs(np.fft.fftfreq(n, 1e-6)) < 3e5))
+        x = (x / abs(x).max()).astype(np.complex64)
+        x.tofile(self.folder / 'sent.cf32')
+        y = compare.on_air(samples.values(x, 1e6, player.USUAL, offset=0), regs.TICKS / player.USUAL, ppm=-4., start=1.8, noise_db=-30)
+        y[4_000_000:4_160_000] += 5                  # a burst of 20 ms from somebody else, before
+        z = samples.turn(y, 3e6, 8e6)
+        np.clip(np.rint(np.stack((z.real, z.imag), 1) * 25), -127, 127).astype(np.int8).tofile(self.folder / 'got.cs8')
+        got, _ = self.run_('compare', self.folder / 'sent.cf32', self.folder / 'got.cs8', '--rate', 1e6, '--recorded-rate', 8e6, '--recorded-mhz', 2434)
+        for name, want, by in (('ppm', -4, .2), ('starts_at_s', 1.8, .001), ('carrier_db', 0, 1), ('error_db', -38, 3)):
+            self.assertAlmostEqual(got[name], want, delta=by, msg=name)
+
 
 class Frames(fake.TestCase):
     def run_(self, *arguments, code=0):
