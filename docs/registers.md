@@ -130,9 +130,9 @@ The MT7972 sits behind an SPI bridge. A 32-bit register is read or written in th
 | Bank and register | Known fields or current use | Basis | Limits |
 |---|---|---|---|
 | 0 and 1, `0x1e4` | mode asked for | S, M | Counts only while held |
-| 0 and 1, `0x1e8` `[31]` | hold | S, M | Survives everything except loss of power |
+| 0 and 1, `0x1e8` `[31]` | hold | S, M | Survives every reset we know. A write clears it, and so does loss of power |
 | 0 and 1, `0x250` | state: `0x23c1` or `0x2301` standby, `0x3fbcb` and `0x3fb0b` receiving, `0x1f823c5` sending | M | Read only |
-| 0 and 1, `0x240`, `0x950` | routes, 0 for sending | S | |
+| 0 and 1, `0x240` `[31:28]`, `0x950` `[30:29]` | routes. 0 after plugging in and in our player, set by the vendor firmware and by BirriaSDR | S, M | |
 | 0 and 1, `0x60c` `[23:16]` | transmit gain index, 96 or 79 seen, about 8 dB apart | M | Shows the gain. Writing it changes nothing |
 | 0 and 1, `0x768` | receive gain: `[31]` fixed, `[30:27]` low-noise amplifier, `[26:23]` filter | S (BirriaSDR) | |
 

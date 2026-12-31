@@ -99,7 +99,7 @@ What remains is a register that no software touches. Nobody can rule that out. U
 
 ### Wider Wi-Fi frames
 
-In 80 MHz the chip leaves gaps of empty delimiters behind joined frames, always the same number for the same sizes. We know no rule for them. The [table of measured cases](wifi-frames.md#measured) shows what works at 20, 40 and 80 MHz.
+In 80 MHz the chip leaves gaps of empty delimiters behind joined frames, always the same number for the same sizes. A [simple rule](wifi-frames.md#the-hard-part-getting-the-firmware-to-yourself) fits the 17 gaps we measured: about 10 μs per frame plus 1 μs for every 82 bytes. By that rule 256-QAM should leave none, because it needs fewer bytes in the same time (inferred, untested). The [table of measured cases](wifi-frames.md#measured) shows what works at 20, 40 and 80 MHz.
 
 ## New abilities
 

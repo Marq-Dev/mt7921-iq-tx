@@ -12,7 +12,7 @@
 One adapter, one Wi-Fi channel, 21 signals at once, recorded over a cable. Other people's receivers, such as welle.io, gr-dvbs2rx, redsea and gr-lora_sdr, read [most of them](docs/results.md#many-protocols-at-once).
 
 > [!IMPORTANT]
-> This is research code for use over a cable. All measurements are from one adapter, and most were made with our lab tools. The host code here is a cleaned-up version of them. It has [played a tone and noise](docs/results.md#with-the-code-in-this-repository) on the real adapter. Cold starts, SoapySDR, receiving, tone lists and Wi-Fi frames have so far only run against a pretended one. Read [safety](docs/safety.md) before you transmit.
+> This is research code for use over a cable. Only one adapter has transmitted so far, and most measurements were made with our lab tools. The host code here is a cleaned-up version of them. It has [played a tone and noise](docs/results.md#with-the-code-in-this-repository) on the real adapter. Cold starts, SoapySDR, receiving, tone lists and Wi-Fi frames have so far only run against a pretended one. Read [safety](docs/safety.md) before you transmit.
 
 ## Three ways to transmit
 
@@ -45,7 +45,7 @@ The open program also contains BirriaSDR-research's receiver. One adapter can [c
 - **A few CPU cycles decide how clean a transmission is.** Many starts were 9 dB noisier than the others until the write that arms the transmit path got its own place in time. Waybeam-sdr found the cause, and we could confirm it: [noisy starts](docs/noisy-starts.md).
 - **A cold start needs no vendor firmware.** Some 770 [register settings](docs/setup.md#cold-start) bring up the radio of an adapter that was just plugged in. The list is made for any adapter with this chip and has worked on ours.
 - **There is no hidden fast way in, as far as software knows.** Nearly all of the boot ROM and the vendor firmware could be decoded, and nothing in them feeds the transmitter samples from memory. [Where we looked](docs/open-questions.md#another-way-into-the-transmitter).
-- **After receiving, the adapter can fall silent.** The receiver holds the radio paths, and everything that sends afterwards sends into nothing, also the vendor firmware. A few register writes [let go of them](docs/receive-and-transmit.md#held-paths).
+- **After receiving, the adapter can fall silent.** The receiver leaves the radio paths held, and no reset clears that. What is sent afterwards goes nowhere. The vendor firmware does not clear it either. A few register writes [let go of them](docs/receive-and-transmit.md#held-paths).
 - **The adapter can hear itself.** One port records what the other sends, on the same oscillator, with a phase stable to 0.4 degrees. That tells a clean start from a noisy one [without a second radio](docs/receive-and-transmit.md#listening-to-yourself).
 - **The scrambler of this chip is predictable,** and joined frames need no partner. Together they make [long prepared transmissions](docs/wifi-frames.md#what-makes-it-possible) possible.
 
