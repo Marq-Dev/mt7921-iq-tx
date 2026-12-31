@@ -67,7 +67,7 @@ These places belong to the image `current` in [`images.json`](../firmware/images
 
 ## Noisy loads
 
-After 16 of 27 loads of the program the tones were noisy. Some bits of the step then arrive 12.5 ns late, at some of their changes: mostly bit 4, less often bits 2, 3 and 6. For an I/Q value that would be one wrong value. Here it shifts the phase of everything that follows.
+After 18 of 29 loads of the program the tones were noisy. Some bits of the step then arrive 12.5 ns late, at some of their changes: mostly bit 4, less often bits 2, 3 and 6. For an I/Q value that would be one wrong value. Here it shifts the phase of everything that follows.
 
 - A load is clean or noisy as a whole, and stays so until the next one.
 - [The moment of the switch](noisy-starts.md) does not help. In six loads all eight moments were alike.

@@ -1,6 +1,6 @@
 # Results
 
-What came out of the adapter, and how much of it a receiver got back. Every number on this page was measured between December 25 and 29, 2026, on one adapter.
+What came out of the adapter, and how much of it a receiver got back. Every number on this page was measured between December 25 and 31, 2026. One adapter sent everything.
 
 ## How to read this page
 
@@ -73,8 +73,20 @@ One minute each unless noted.
 
 - The **helper tone** stands beside the signal, 8 dB weaker. The reader uses it to take out the phase wobble of transmitter and receiver. No ordinary phone or TV does that.
 - **With repair blocks** (a Reed-Solomon code, 10 or 16 extra blocks in 255) a minute of HD video in the 5G signal arrived without one wrong byte in five plays of five, at 21.1 and 21.7 Mbit/s.
-- A real 5G or 4G network sends lost blocks again. Here nothing comes back, so the first try counts.
+- A real 5G or 4G network sends lost blocks again. In this table nothing comes back, so the first try counts. The [two-way link](#two-way-link) repeats.
 - No phone was involved. The cells had no list of services, and nothing was on the air.
+
+## Two-way link
+
+December 31, 2026. The EDUP sends a 5G signal, the ALFA receives it, and the HackRF sends confirmations back at the same time. Blocks that did not arrive are sent again. All over a cable, with lab programs that are not in this repository, because they link to srsRAN.
+
+| Sent | Result |
+|---|---|
+| A file of 36 MB | identical, 16.7 Mbit/s, 159 blocks repeated |
+| A file of 100 MB | identical, in 45.0 s, 17.8 Mbit/s, 2 blocks repeated |
+| Live picture, 50 s | 167 ms behind in the median. 13 of 25,272 blocks came too late and were given up |
+
+Seven runs. The first two read nothing, because of the [distance between the two clocks](receive-and-transmit.md#receiving). One was only a recording, and one broke off after 5.3 s because the video window failed.
 
 ## Live streams
 
@@ -138,27 +150,29 @@ In one Wi-Fi channel: 21 signals of eleven kinds, 12.5 MHz of bands spread over 
 
 The averaged spectrum of 14 transmissions of 3.3 ms, from a short trial of the same signal ([`band-spectrum.csv`](../data/band-spectrum.csv)). A little more than half of the power lies in the 21 signals. The rest is what makes the waveform a valid Wi-Fi frame.
 
-The chip listens before it sends. In the first run it waited 78 times, in the second, at a quieter hour, 40 times. After each wait everything comes later, and the receivers have to find their signal again. The last column shows the second recording with the waits cut out by our program, which no ordinary receiver can do.
+The chip listens before it sends. In the first run it waited 78 times, in the second, at a quieter hour, 40 times. After each wait everything comes later, and the receivers have to find their signal again. The fifth column shows the second recording with the waits cut out by our program, which no ordinary receiver can do. The last one shows what a quiet channel does instead: on 2432 MHz, chosen by listening first, the chip waited only 5 times, 1.0 ms in all, and nothing was cut out (measured, one run).
 
-| Signal | Receiver | 78 waits | 40 waits | Waits taken out |
-|---|---|---|---|---|
-| FM with station data, seven stations | redsea | 12 of 14 names and texts | 14 of 14 | 14 of 14 |
-| Digital radio DAB, six stations | welle.io | 91 % of sound frames | 79 % | 94 % |
-| Satellite TV, DVB-S2 QPSK 1/2 | gr-dvbs2rx, restarted after each wait | 872 of 8,250 packets | 1,249 of 8,249 | 7,356 |
-| 4G cell, 1.1 MHz wide | srsRAN 4G, restarted after each wait | 48 % of blocks | 61 % | 83 % |
-| LoRa, SF 7 to 9, four channels | gr-lora_sdr | 163 of 248 messages | 189 of 248 | 243 of 248 |
-| Bluetooth LE, two channels | ours, checked in Wireshark | 67 % of packets | 76 % | 76 % |
-| Zigbee | ours, checked in Wireshark | all 1,187 | all | all |
-| Pager, POCSAG | multimon-ng | 9 of 9 | all | all |
-| Morse code | multimon-ng | complete | complete | complete |
-| Thermometer | rtl_433 | 8 of 8 | all | all |
-| QPSK, 250,000 symbols per second | GNU Radio | 89 % of symbols | | |
+| Signal | Receiver | 78 waits | 40 waits | Waits taken out | 5 waits |
+|---|---|---|---|---|---|
+| FM with station data, seven stations | redsea | 12 of 14 names and texts | 14 of 14 | 14 of 14 | 14 of 14 |
+| Digital radio DAB, six stations | welle.io | 91 % of sound frames | 79 % | 94 % | 90 % |
+| Satellite TV, DVB-S2 QPSK 1/2 | gr-dvbs2rx, restarted after each wait | 872 of 8,250 packets | 1,249 of 8,249 | 7,356 | 4,664 of 4,706, behind a limiter |
+| 4G cell, 1.1 MHz wide | srsRAN 4G, restarted after each wait | 48 % of blocks | 61 % | 83 % | 82 % |
+| LoRa, SF 7 to 9, four channels | gr-lora_sdr | 163 of 248 messages | 189 of 248 | 243 of 248 | 243 of 248 |
+| Bluetooth LE, two channels | ours, checked in Wireshark | 67 % of packets | 76 % | 76 % | 81 % |
+| Zigbee | ours, checked in Wireshark | all 1,187 | all | all | all |
+| Pager, POCSAG | multimon-ng | 9 of 9 | all | all | all |
+| Morse code | multimon-ng | complete | complete | complete | complete |
+| Thermometer | rtl_433 | 8 of 8 | all | all | all |
+| QPSK, 250,000 symbols per second | GNU Radio | 89 % of symbols | | | |
+
+**The small satellite TV signal needs a limiter in front of its receiver.** The header of each Wi-Fi frame is about 7 dB stronger than it, and that throws the receiver off. Cutting everything above 1.3 times the signal's own strength fixes it, shown on one recording with and without.
 
 Most waits come in the rhythm of 102.4 ms in which access points announce themselves: 48 of 78 and 35 of 40. So for this route the choice of the channel matters more than anything in the signal.
 
 ## Tone hopping
 
-[Tone hopping](tone-hopping.md#measured) has the table. In short: 3,119 of 3,120 Bluetooth LE packets on all 40 channels without retuning, 18 of 18 LoRa messages on three channels, and ten seconds of live video in 26,020 packets over ten channels, complete after repair.
+[Tone hopping](tone-hopping.md#measured) has the table. In short: 3,119 of 3,120 Bluetooth LE packets on all 40 channels without retuning, 18 of 18 LoRa messages on three channels, and ten seconds of live video in 26,020 packets over ten channels, complete after repair. A later version did it on 12 channels, twice for 5 s, during noisy loads: all 13,000 packets arrived each time, 0.37 and 0.40 s behind. The sender can also skip busy channels, but all 12 were quiet, so that is untested.
 
 ## Sending and receiving in turn
 
@@ -170,7 +184,7 @@ Most waits come in the rhythm of 102.4 ms in which access points announce themse
 - **The tone generator's register through the vendor firmware's debug interface** is too slow: about 1,000 values per second. It proved that the register works.
 - **The copy engine as the player**: 2.1 million values per second at the usual bus clock, in short pieces.
 - **19.8 Mbit/s of DVB-T with GNU Radio's receiver.** It needs about 1.5 dB more than we have.
-- **Uninterrupted signals through Wi-Fi frames.** There is a pause of 35 μs or more after each transmission, and the chip waits when it hears others. Only a format that can carry [dummy frames](wifi-frames.md#one-signal-across-the-whole-channel) hides the pauses. In 80 MHz the chip leaves gaps between joined frames.
+- **Uninterrupted signals through Wi-Fi frames.** There is a pause of 17 μs or more after each transmission, 53 μs with joined frames, and the chip waits when it hears others. Only a format that can carry [dummy frames](wifi-frames.md#one-signal-across-the-whole-channel) hides the pauses. In 80 MHz the chip leaves gaps between joined frames.
 - **More than 6.0 million clean values per second.** 6.8 million arrived with the bus overclocked and the generator off, 8.0 million exist in the emulator only.
 - **Cancelling a neighbor's signal in the recording** helped, from 1,411 to 1,784 of 1,900 blocks of one 5G recording. A small neural network did worse than plain least squares: 14 against 373 of 489 blocks.
 

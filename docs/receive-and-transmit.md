@@ -36,12 +36,12 @@ Each antenna port has a radio path in the analog chip, and register `0x250` of i
 | `0x1e4` | Mode that software asks for | the same codes as below |
 | `0x1e8` `[31]` | Hold: the mode in `0x1e4` counts | `0` after plugging in |
 | `0x250` | State, read only | `0x23c1` or `0x2301` standby, `0x3fbcb` and `0x3fb0b` receiving, `0x1f823c5` sending |
-| `0x240`, `0x950` | Routes that receiving sets | `0` for sending |
+| `0x240`, `0x950` | Routes | `0` after plugging in and in our player. The vendor firmware and BirriaSDR set the same values: `0xa0000000` in `0x240` of bank 1, `0x60000000` and `0x20000000` in `0x950` of banks 0 and 1 |
 
 After plugging in, both paths follow the transmitter by themselves. BirriaSDR's receive setup forces them and leaves them held. Two traps follow from that, both of them silent. The registers of the PHY read as usual, no error appears, and nothing comes out of the port.
 
 1. **Direct samples after receiving.** The program must set the paths itself: standby with hold, sending during a play, then standby. `player.py` checks both paths before it transmits and says so if they are held.
-2. **Wi-Fi frames after any of these programs.** The vendor firmware does not clear the hold. With both paths held, 0 of 40 frames came out. After `0x1e4`, `0x1e8`, `0x240` and `0x950` had been set to 0 in both banks, 40 of 40 did (measured, one run).
+2. **Wi-Fi frames after any of these programs.** The vendor firmware does not clear the hold. With both paths held in standby, as our tone player leaves them, 0 of 40 frames came out. After `0x1e8`, `0x1e4`, `0x240` and `0x950` had been set to 0 in both banks and the firmware loaded again, 40 of 40 did (measured, one run). The routes are probably not the reason, because the firmware sets them itself. A receive session holds port 1 in receiving instead. That case is not tested yet.
 
 Clearing the hold alone is not enough for direct samples: both paths then report receiving (`0x3fbcb`), and the player's output stays silent. Unplugging the adapter always helps. A reset of the Wi-Fi subsystem or of the USB port does not reach the analog chip.
 
@@ -98,7 +98,7 @@ The receive part is the work of others, see [related work](related-work.md). Wha
 | A minute of video over that 5G cell, decoded live | 53,040 of 53,093 blocks right |
 | The same with encoding, sending and receiving all live | 53,054 of 53,100 blocks right. From a byte going in to coming out: 89 ms in the median, 99 % within 93 ms |
 
-A second adapter model with the same chip, an ALFA AWUS036AXM, also starts the program cold and receives with it: 55 s on both ports at 2424 MHz, 2.2 billion values, no gap. Its chip and crystal registers read the same as those of the EDUP. Nothing was sent with it, and its sensitivity was not measured.
+A second adapter model with the same chip, an ALFA AWUS036AXM, also starts the program cold and receives with it: 55 s on both ports at 2424 MHz, 2.2 billion values, no gap. Its chip and crystal registers read the same as those of the EDUP. It has also been the receiving end of a [two-way link](results.md#two-way-link). Its clock is 8 to 9 ppm away from the EDUP's, about 20 kHz at 2.4 GHz, more than our 5G reader copes with (18 kHz), so the link takes that off first. Nothing was sent with it, and its sensitivity was not measured.
 
 ## Not possible yet
 

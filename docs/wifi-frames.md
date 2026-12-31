@@ -50,7 +50,7 @@ One frame holds at most about 7,900 bytes. Longer transmissions need joined fram
 | Joining limit | `0x820e2028` `[15:8]` | frames in one transmission |
 | Random wait | command `0x1d` | the driver's own "set EDCA parameters", with no random part |
 
-The pause between two transmissions is then 35 μs after one frame, 44 μs after four and 53 μs after eight, with a response wait of 8 μs. [`send.py`](../src/mt7921tx/frames/send.py) sets these registers, keeps the chip's memory full, checks rate, width and power as the radio reports them, and puts everything back.
+The pause between two transmissions is then 35 μs after one frame, 44 μs after four and 53 μs after eight, with a response wait of 8 μs. Keeping the channel for a while (TXOP) shortens it to 16.7 μs, with up to 67 single frames in a row in 32 ms. For joined frames it changes nothing: 53.2 μs with and without (measured, one run). [`send.py`](../src/mt7921tx/frames/send.py) sets these registers, keeps the chip's memory full, checks rate, width and power as the radio reports them, and puts everything back.
 
 ## Power
 
@@ -118,7 +118,7 @@ Other things that cost us time:
 - If a receive or transmit program held the radio paths before, the vendor firmware sends without anything coming out. The paths have to be let go first, see [receive and transmit](receive-and-transmit.md#held-paths).
 - The first transmission after switching the transmitter on is only 20 MHz wide, whatever is set. SQ6EMM saw the same on the MT7996.
 - A frame of 11,218 bytes broke off after 30 μs, and the chip took no more frames until the firmware was loaded again. 7,790 bytes work.
-- At 80 MHz the chip leaves gaps of empty delimiters behind joined frames, always the same number for the same sizes. We know no rule for them.
+- At 80 MHz the chip leaves gaps of empty delimiters behind joined frames, always the same number for the same sizes. It seems to need about 10 μs for each frame, plus 1 μs for every 82 bytes. A frame that is over sooner on the air is followed by filling. This fits the 17 gaps we measured within 5 μs.
 - Guard interval code 3, reserved in the standard, gives 0.4 μs. Other receivers then stay silent longer, because the header announces another length.
 
 ## Good neighbors

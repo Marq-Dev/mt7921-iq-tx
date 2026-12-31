@@ -29,7 +29,7 @@ The second adapter model that we started the program on has the same USB layout 
 2. Start cold with `--cold`, with the [settings](../src/mt7921tx/data/general_settings.txt) that come with this repository. They are meant for any adapter with this chip and have transmitted on ours. Waybeam-sdr receives with most of the same values on a freshly plugged-in MT7921AU.
 3. Save the settings twice with `mt7921tx save` while Wi-Fi works, then start cold with these [copies](setup.md#cold-start).
 
-The power switch is also an advantage. A receiver leaves the radio paths [held](receive-and-transmit.md#held-paths), and nothing we know clears that except loss of power. On an adapter somebody has to pull the plug. On a Flipper One it is one line in a script.
+The power switch is also an advantage. A receiver leaves the radio paths [held](receive-and-transmit.md#held-paths), and no reset clears that. A few register writes do, or a loss of power. On an adapter somebody has to pull the plug. On a Flipper One it is one line in a script.
 
 ## Tests that would tell the most
 
